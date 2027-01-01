@@ -37,3 +37,7 @@ Einfach `index.html` in einem modernen Browser öffnen (Chrome, Firefox, Safari,
   Menschen in Not fahren und helfen (benötigt Internet für die 3D-Engine).
   Nach dem Merge spielbar unter
   <https://fabschmid.github.io/tier-ralley/sani-toeff/>
+- 🐴 **Bauernhof-Welt** (`bauernhof/`): Offene 3D-Welt mit allen Hoftieren –
+  streicheln für Punkte, hochheben, sanft werfen und reiten
+  (benötigt Internet für die 3D-Engine). Nach dem Merge spielbar unter
+  <https://fabschmid.github.io/tier-ralley/bauernhof/>
