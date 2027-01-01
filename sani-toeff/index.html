@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🚑 Sanitäts-Töff</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  body { font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI", sans-serif; background: #87ceeb; }
+  #game { display: block; width: 100%; height: 100%; }
+
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+         align-items: flex-start; padding: 10px 14px; pointer-events: none; z-index: 5; gap: 10px; }
+  .hud-box { background: rgba(255,255,255,0.92); border-radius: 16px; padding: 8px 14px;
+             font-size: 17px; font-weight: bold; color: #33415c; box-shadow: 0 3px 8px rgba(0,0,0,0.2); line-height: 1.5; }
+  #hud-right { display: flex; gap: 10px; pointer-events: auto; }
+  .icon-btn { pointer-events: auto; cursor: pointer; border: none; background: rgba(255,255,255,0.92);
+              border-radius: 50%; width: 46px; height: 46px; font-size: 22px; box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+  .icon-btn:active { transform: scale(0.9); }
+  #sirenBtn.on { background: #ff5d5d; }
+
+  #objective { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 5;
+               background: rgba(255,255,255,0.94); border-radius: 16px; padding: 8px 18px;
+               font-size: 18px; font-weight: bold; color: #b03a2e; box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+               pointer-events: none; text-align: center; max-width: 92vw; }
+  #arrow { display: inline-block; font-size: 22px; transition: transform 0.1s linear; }
+  .bar-wrap { width: 200px; max-width: 60vw; height: 12px; background: #e0e0e0; border-radius: 8px;
+              overflow: hidden; margin: 6px auto 0; display: none; }
+  .bar { height: 100%; width: 100%; }
+  #patienceBar { background: #52be80; }
+  #helpBar { background: #5dade2; width: 0%; }
+
+  #toast { position: fixed; bottom: 215px; left: 50%; transform: translateX(-50%); z-index: 7;
+           background: rgba(51,65,92,0.94); color: #fff; border-radius: 14px; padding: 10px 22px;
+           font-size: 19px; font-weight: bold; display: none; text-align: center; max-width: 90vw; }
+
+  #controls { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; pointer-events: none; }
+  .pad { position: absolute; bottom: 20px; display: flex; gap: 14px; pointer-events: auto; }
+  .pad.left { left: 20px; }
+  .pad.right { right: 20px; }
+  .cbtn { width: 78px; height: 78px; border-radius: 50%; border: none; font-size: 34px;
+          background: rgba(255,255,255,0.9); color: #33415c; box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+          cursor: pointer; touch-action: none; }
+  .cbtn:active, .cbtn.pressed { transform: scale(0.9); background: #ffe9a8; }
+  #helpBtn { position: absolute; right: 24px; bottom: 114px; width: 76px; height: 76px; font-size: 36px;
+             background: #52be80; color: #fff; }
+  #helpBtn:active, #helpBtn.pressed { background: #3aa76d; }
+
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+             align-items: center; justify-content: center; text-align: center; padding: 24px;
+             background: linear-gradient(180deg, #eaf6ff 0%, #cfe8f7 100%); }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: clamp(32px, 7vw, 60px); color: #b03a2e; margin-bottom: 10px; }
+  .overlay p { font-size: clamp(16px, 3.4vw, 21px); color: #33415c; max-width: 600px; margin: 8px 0; }
+  .big-btn { margin-top: 22px; font-size: clamp(22px, 4.5vw, 32px); font-weight: bold; padding: 16px 40px;
+             border: none; border-radius: 60px; cursor: pointer; background: #e74c3c; color: #fff;
+             box-shadow: 0 6px 0 #b03a2e, 0 10px 18px rgba(0,0,0,0.25); font-family: inherit; }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b03a2e; }
+  .big-btn:disabled { background: #95a5a6; box-shadow: 0 6px 0 #7f8c8d; cursor: wait; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="hud-box">
+    ⭐ <span id="score">0</span> &nbsp; 🆘 Geholfen: <span id="helped">0</span> &nbsp; 🏆 <span id="highscore">0</span><br>
+    🩹 Material: <span id="medkits">🩹🩹🩹</span> &nbsp; 📈 Stufe <span id="level">1</span> &nbsp; 🛵 <span id="speed">0</span> km/h
+  </div>
+  <div id="hud-right">
+    <button class="icon-btn" id="sirenBtn" title="Martinshorn">🚨</button>
+    <button class="icon-btn" id="muteBtn" title="Ton an/aus">🔊</button>
+  </div>
+</div>
+
+<div id="objective">
+  <span id="objectiveText">…</span> <span id="arrow">⬆</span>
+  <div class="bar-wrap" id="patienceWrap"><div class="bar" id="patienceBar"></div></div>
+  <div class="bar-wrap" id="helpWrap"><div class="bar" id="helpBar"></div></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="controls">
+  <div class="pad left">
+    <button class="cbtn" data-k="left">◀</button>
+    <button class="cbtn" data-k="right">▶</button>
+  </div>
+  <div class="pad right">
+    <button class="cbtn" data-k="down">▼</button>
+    <button class="cbtn" data-k="up">▲</button>
+  </div>
+  <button class="cbtn" id="helpBtn" title="Hilfe leisten (gedrückt halten)">➕</button>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <h1>🚑 Sanitäts-Töff</h1>
+  <p>Du bist <b>Sanitäter auf dem Töff</b>! In der Stadt brauchen Menschen deine Hilfe.
+  Fahre zum <b>roten Kreuz</b>, halte direkt daneben und <b>halte ➕ gedrückt</b>, um zu helfen.</p>
+  <p>🩹 Dein Material ist begrenzt: Ist es leer, fahre zur <b>Zentrale</b> (großes Kreuz) und halte dort, um aufzufüllen.<br>
+  ⚠️ Achte auf den Verkehr und bleib auf der Straße – im Grün bist du langsam!<br>
+  ⏳ Die <b>Geduld-Balken</b> zeigt, wie lange die Person noch warten kann. Je schneller du hilfst, desto mehr Punkte!<br>
+  <b>◀ ▶</b> lenken · <b>▲</b> Gas · <b>▼</b> Bremse · <b>➕</b> helfen · <b>🚨</b> Martinshorn<br>
+  Am Computer: WASD/Pfeiltasten, <b>Leertaste</b> = helfen, <b>H</b> = Martinshorn.</p>
+  <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
+  <button class="big-btn" id="startBtn" disabled>Los geht's! 🚑</button>
+</div>
+
+<script>
+'use strict';
+// Reine Spiellogik ohne 3D-Abhängigkeiten – so in Node testbar.
+window.SaniLogic = (function () {
+  function patienceForLevel(level) { return Math.max(25, 55 - (level - 1) * 6); }
+  function trafficForLevel(level) { return Math.min(5, 1 + level); }
+  function spawnMaxDist(level) { return 90 + level * 10; }
+  function scoreForHelp(ratio) {
+    const r = Math.max(0, Math.min(1, ratio));
+    return 100 + Math.round(50 * r);
+  }
+  function dist2(ax, az, bx, bz) { const dx = ax - bx, dz = az - bz; return dx * dx + dz * dz; }
+  function canHelp(px, pz, mx, mz, speed, medkits) {
+    return medkits > 0 && dist2(px, pz, mx, mz) < 25 && Math.abs(speed) < 1.5;
+  }
+  function onRoad(x, z, roadsX, roadsZ, half) {
+    for (let i = 0; i < roadsX.length; i++) if (Math.abs(x - roadsX[i]) < half) return true;
+    for (let i = 0; i < roadsZ.length; i++) if (Math.abs(z - roadsZ[i]) < half) return true;
+    return false;
+  }
+  // Kreise-gegen-AABB: schiebt die Position aus Gebäuden heraus.
+  function resolveCollision(x, z, r, boxes) {
+    let hit = false;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) {
+        hit = true;
+        const dl = x - (b.minX - r), dr = (b.maxX + r) - x;
+        const dt = z - (b.minZ - r), db = (b.maxZ + r) - z;
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dl) x = b.minX - r;
+        else if (m === dr) x = b.maxX + r;
+        else if (m === dt) z = b.minZ - r;
+        else z = b.maxZ + r;
+      }
+    }
+    return { x: x, z: z, hit: hit };
+  }
+  // Wählt einen Einsatzort in sinnvoller Entfernung.
+  function pickSpot(spots, px, pz, minD, maxD, lastIdx, rng) {
+    for (let t = 0; t < 40; t++) {
+      const i = Math.floor(rng() * spots.length);
+      if (i === lastIdx) continue;
+      const d = Math.sqrt(dist2(px, pz, spots[i].x, spots[i].z));
+      if (d >= minD && d <= maxD) return i;
+    }
+    for (let i = 0; i < spots.length; i++) {
+      if (i === lastIdx) continue;
+      const d = Math.sqrt(dist2(px, pz, spots[i].x, spots[i].z));
+      if (d >= minD) return i;
+    }
+    return 0;
+  }
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+  return {
+    patienceForLevel, trafficForLevel, spawnMaxDist, scoreForHelp,
+    canHelp, onRoad, resolveCollision, pickSpot, normalizeAngle, dist2,
+  };
+})();
+</script>
+
+<script type="module">
+// ---------- 3D-Engine laden ----------
+const loadingEl = document.getElementById('loading');
+const startBtn = document.getElementById('startBtn');
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (err) {
+  loadingEl.textContent = '⚠️ Die 3D-Engine konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden.';
+  throw err;
+}
+const L = window.SaniLogic;
+loadingEl.textContent = '✅ Bereit! Viel Spaß im Einsatz.';
+startBtn.disabled = false;
+
+// ---------- Grundlagen ----------
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio || 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+let W = 0, H = 0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 90, 280);
+
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
+
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- Licht ----------
+const hemi = new THREE.HemisphereLight(0xffffff, 0x5a7a3a, 0.75);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.6);
+sun.position.set(70, 120, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -130; sun.shadow.camera.right = 130;
+sun.shadow.camera.top = 130; sun.shadow.camera.bottom = -130;
+sun.shadow.camera.far = 400;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+// ---------- Textur-Helfer ----------
+function facadeTexture(base, lit) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 256);
+  for (let y = 16; y < 240; y += 42) {
+    for (let x = 12; x < 116; x += 34) {
+      g.fillStyle = Math.random() < lit ? '#ffe9a8' : '#3d5a80';
+      g.fillRect(x, y, 20, 26);
+      g.fillStyle = 'rgba(255,255,255,0.25)';
+      g.fillRect(x, y, 20, 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function crossTexture(bg, fg) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = fg;
+  g.fillRect(52, 20, 24, 88);
+  g.fillRect(20, 52, 88, 24);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const facadeTextures = [
+  facadeTexture('#e8d5b5', 0.15), facadeTexture('#d5e8e8', 0.2),
+  facadeTexture('#e8c5b5', 0.1), facadeTexture('#d8d8e8', 0.25),
+];
+
+// ---------- Stadt ----------
+const roadsX = [-70, 0, 70];
+const roadsZ = [-70, 0, 70];
+const ROAD_HALF = 7;
+const CITY = 115;
+const collisionBoxes = [];
+const rng = (function () {
+  let seed = 987654321;
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+})();
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(600, 600),
+  new THREE.MeshStandardMaterial({ color: 0x6a8f4f, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xb8b8b8, roughness: 0.95 });
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.9 });
+const laneMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.8 });
+
+function addRoadStrip(axis, pos) {
+  const length = CITY * 2;
+  const walk = new THREE.Mesh(
+    new THREE.PlaneGeometry(axis === 'x' ? ROAD_HALF * 2 + 6 : length, axis === 'x' ? length : ROAD_HALF * 2 + 6),
+    sidewalkMat
+  );
+  walk.rotation.x = -Math.PI / 2;
+  walk.position.set(axis === 'x' ? pos : 0, 0.01, axis === 'x' ? 0 : pos);
+  walk.receiveShadow = true;
+  scene.add(walk);
+  const road = new THREE.Mesh(
+    new THREE.PlaneGeometry(axis === 'x' ? ROAD_HALF * 2 : length, axis === 'x' ? length : ROAD_HALF * 2),
+    roadMat
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(axis === 'x' ? pos : 0, 0.02, axis === 'x' ? 0 : pos);
+  road.receiveShadow = true;
+  scene.add(road);
+  for (let t = -CITY + 4; t < CITY; t += 8) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(axis === 'x' ? 0.3 : 3, 0.02, axis === 'x' ? 3 : 0.3), laneMat);
+    dash.position.set(axis === 'x' ? pos : t, 0.03, axis === 'x' ? t : pos);
+    scene.add(dash);
+  }
+}
+roadsX.forEach((x) => addRoadStrip('x', x));
+roadsZ.forEach((z) => addRoadStrip('z', z));
+
+function addBuilding(cx, cz, w, d, h, texIdx, isHospital) {
+  const mat = new THREE.MeshStandardMaterial({
+    map: isHospital ? facadeTexture('#f4f4f4', 0.3) : facadeTextures[texIdx % facadeTextures.length],
+    roughness: 0.85,
+  });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  b.position.set(cx, h / 2, cz);
+  b.castShadow = true; b.receiveShadow = true;
+  scene.add(b);
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x6e2c00, roughness: 0.9 })
+  );
+  roof.position.set(cx, h + 0.25, cz);
+  roof.castShadow = true;
+  scene.add(roof);
+  if (isHospital) {
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 10),
+      new THREE.MeshBasicMaterial({ map: crossTexture('#ffffff', '#e74c3c') })
+    );
+    sign.position.set(cx - w / 2 - 0.06, h * 0.7, cz);
+    sign.rotation.y = -Math.PI / 2;
+    scene.add(sign);
+    const sign2 = sign.clone();
+    sign2.position.set(cx, h * 0.7, cz - d / 2 - 0.06);
+    sign2.rotation.y = Math.PI;
+    scene.add(sign2);
+  }
+  collisionBoxes.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
+}
+
+// Blöcke zwischen den Straßen bebauen
+const blockEdges = [-CITY, -70, 0, 70, CITY];
+for (let ix = 0; ix < blockEdges.length - 1; ix++) {
+  for (let iz = 0; iz < blockEdges.length - 1; iz++) {
+    const x0 = blockEdges[ix] + ROAD_HALF + 4, x1 = blockEdges[ix + 1] - ROAD_HALF - 4;
+    const z0 = blockEdges[iz] + ROAD_HALF + 4, z1 = blockEdges[iz + 1] - ROAD_HALF - 4;
+    if (x1 - x0 < 8 || z1 - z0 < 8) continue;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    // reservierter Block für die Zentrale
+    if (x0 >= 0 && z0 >= 0 && x1 <= 70 && z1 <= 70) {
+      addBuilding(38, 38, 34, 34, 16, 0, true);
+      continue;
+    }
+    const count = (x1 - x0) > 36 ? 1 + Math.floor(rng() * 2) : 1;
+    const slotW = (x1 - x0) / count;
+    for (let k = 0; k < count; k++) {
+      const w = Math.min(8 + rng() * 8, slotW - 2);
+      const d = Math.min(8 + rng() * 8, (z1 - z0) - 2);
+      const h = 6 + rng() * 16;
+      const bx = x0 + slotW * (k + 0.5) + (rng() - 0.5) * Math.max(0, slotW - w - 2);
+      const bz = z0 + d / 2 + rng() * Math.max(0.1, (z1 - z0) - d);
+      addBuilding(bx, bz, w, d, h, Math.floor(rng() * 4), false);
+    }
+  }
+}
+
+// Bäume und Laternen
+function addTree(x, z) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25, 0.35, 2.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0x7a4a21, roughness: 1 })
+  );
+  trunk.position.y = 1.1; trunk.castShadow = true;
+  const crown = new THREE.Mesh(
+    new THREE.SphereGeometry(1.7, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x2e8b3a, roughness: 1 })
+  );
+  crown.position.y = 3.1; crown.castShadow = true;
+  const crown2 = crown.clone();
+  crown2.scale.set(0.7, 0.7, 0.7); crown2.position.set(0.9, 2.6, 0.4);
+  g.add(trunk, crown, crown2);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function addStreetlight(x, z) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.12, 5.5, 8),
+    new THREE.MeshStandardMaterial({ color: 0x5d6d7e, roughness: 0.6, metalness: 0.4 })
+  );
+  pole.position.y = 2.75; pole.castShadow = true;
+  const lamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf7dc6f, emissive: 0xf7dc6f, emissiveIntensity: 0.6 })
+  );
+  lamp.position.y = 5.5;
+  g.add(pole, lamp);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+for (let i = 0; i < 26; i++) {
+  const x = (rng() - 0.5) * 2 * (CITY - 12);
+  const z = (rng() - 0.5) * 2 * (CITY - 12);
+  if (L.onRoad(x, z, roadsX, roadsZ, ROAD_HALF + 5)) continue;
+  if (collisionBoxes.some((b) => x > b.minX - 2 && x < b.maxX + 2 && z > b.minZ - 2 && z < b.maxZ + 2)) continue;
+  addTree(x, z);
+}
+roadsX.forEach((x) => { for (let z = -100; z <= 100; z += 40) addStreetlight(x + ROAD_HALF + 1.5, z); });
+roadsZ.forEach((z) => { for (let x = -100; x <= 100; x += 40) addStreetlight(x, z + ROAD_HALF + 1.5); });
+
+// ---------- Einsatzorte ----------
+const spots = [];
+roadsX.forEach((x) => {
+  [-95, -40, 40, 95].forEach((z) => {
+    spots.push({ x: x + ROAD_HALF + 2.5, z }); spots.push({ x: x - ROAD_HALF - 2.5, z });
+  });
+});
+roadsZ.forEach((z) => {
+  [-95, -40, 40, 95].forEach((x) => {
+    spots.push({ x, z: z + ROAD_HALF + 2.5 }); spots.push({ x, z: z - ROAD_HALF - 2.5 });
+  });
+});
+const hospitalZone = { x: 5, z: 5, r: 9 };
+
+// Zentrale-Marker
+const zoneMarker = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: crossTexture('rgba(255,255,255,0.95)', '#e74c3c'), depthTest: false, transparent: true,
+}));
+zoneMarker.scale.set(5, 5, 1);
+zoneMarker.position.set(hospitalZone.x, 4.5, hospitalZone.z);
+scene.add(zoneMarker);
+
+// ---------- Fahrzeuge ----------
+function buildCar(color) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.25 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 3.8), bodyMat);
+  body.position.y = 0.55; body.castShadow = true;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 1.9),
+    new THREE.MeshStandardMaterial({ color: 0x2e3b4e, roughness: 0.2, metalness: 0.4 }));
+  cabin.position.set(0, 1.05, -0.2); cabin.castShadow = true;
+  g.add(body, cabin);
+  const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.25, 14);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1b2631, roughness: 0.9 });
+  [[-0.95, 1.25], [0.95, 1.25], [-0.95, -1.25], [0.95, -1.25]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(x, 0.32, z);
+    g.add(w);
+  });
+  return g;
+}
+
+// Spieler-Töff
+const moped = new THREE.Group();
+{
+  const red = new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.4, metalness: 0.2 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1b2631, roughness: 0.9 });
+  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.2, 16);
+  [-0.85, 0.85].forEach((z) => {
+    const w = new THREE.Mesh(wheelGeo, dark);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(0, 0.34, z);
+    w.castShadow = true;
+    moped.add(w);
+  });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 1.9), red);
+  frame.position.y = 0.62; frame.castShadow = true;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.9), dark);
+  seat.position.set(0, 0.85, -0.35);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.12), red);
+  shield.position.set(0, 0.95, 0.75); shield.castShadow = true;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55),
+    new THREE.MeshStandardMaterial({ map: crossTexture('#ffffff', '#e74c3c'), roughness: 0.6 }));
+  box.position.set(0, 1.05, -0.85); box.castShadow = true;
+  const rider = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.35),
+    new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.8 }));
+  rider.position.set(0, 1.25, -0.25); rider.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xf5b041, roughness: 0.5 }));
+  head.position.set(0, 1.72, -0.2); head.castShadow = true;
+  moped.add(frame, seat, shield, box, rider, head);
+}
+scene.add(moped);
+
+// Verkehr
+const carColors = [0x5dade2, 0xf5b041, 0x58d68d, 0xaf7ac5, 0xec7063, 0xf4d03f];
+const routes = [
+  [[-70, -70], [0, -70], [0, 0], [-70, 0]],
+  [[0, 0], [70, 0], [70, 70], [0, 70]],
+  [[-70, 0], [-70, 70], [0, 70], [0, 0]],
+  [[0, -70], [70, -70], [70, 0], [0, 0]],
+  [[-70, -70], [-70, 0], [0, 0], [0, -70]],
+  [[70, 0], [70, -70], [0, -70], [0, 0]],
+];
+const traffic = [];
+function rebuildTraffic(level) {
+  while (traffic.length) scene.remove(traffic.pop().mesh);
+  const n = L.trafficForLevel(level);
+  for (let i = 0; i < n; i++) {
+    const route = routes[i % routes.length];
+    const mesh = buildCar(carColors[i % carColors.length]);
+    const start = route[0];
+    mesh.position.set(start[0], 0, start[1]);
+    scene.add(mesh);
+    traffic.push({ mesh, route, wp: 1, speed: 6 + rng() * 2.5 });
+  }
+}
+rebuildTraffic(1);
+
+// ---------- Person in Not ----------
+function buildPerson() {
+  const g = new THREE.Group();
+  const vest = new THREE.MeshStandardMaterial({ color: 0xf5b041, roughness: 0.8 });
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.7, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0x2e3b4e, roughness: 0.9 }));
+  legs.position.y = 0.35; legs.castShadow = true;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.32), vest);
+  torso.position.y = 1.05; torso.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 }));
+  head.position.y = 1.62; head.castShadow = true;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.14), vest);
+  arm.position.set(0.36, 1.45, 0);
+  arm.rotation.z = -0.5;
+  g.add(legs, torso, head, arm);
+  const marker = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: crossTexture('rgba(255,255,255,0.95)', '#e74c3c'), depthTest: false, transparent: true,
+  }));
+  marker.scale.set(2.6, 2.6, 1);
+  marker.position.y = 2.9;
+  g.add(marker);
+  return g;
+}
+
+// ---------- Spielzustand ----------
+const state = {
+  running: false,
+  score: 0, helped: 0, level: 1, medkits: 3,
+  mission: null, lastSpot: -1, spawnIn: 0,
+  helpProgress: 0, resupplyProgress: 0,
+  sirenOn: false,
+};
+try {
+  state.highscore = parseInt(localStorage.getItem('sani-toeff-highscore')) || 0;
+} catch (e) { state.highscore = 0; }
+
+const player = { x: 0, z: 20, heading: Math.PI, speed: 0, lean: 0 };
+const input = { up: false, down: false, left: false, right: false, help: false };
+const MAX_SPEED = 22, GRASS_SPEED = 8;
+
+// ---------- HUD ----------
+const el = (id) => document.getElementById(id);
+const elScore = el('score'), elHelped = el('helped'), elHigh = el('highscore');
+const elMedkits = el('medkits'), elLevel = el('level'), elSpeed = el('speed');
+const elObjText = el('objectiveText'), elArrow = el('arrow');
+const elPatienceWrap = el('patienceWrap'), elPatienceBar = el('patienceBar');
+const elHelpWrap = el('helpWrap'), elHelpBar = el('helpBar');
+const elToast = el('toast');
+let toastTimer = null;
+function toast(msg) {
+  elToast.textContent = msg;
+  elToast.style.display = 'block';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { elToast.style.display = 'none'; }, 2400);
+}
+function updateHud() {
+  elScore.textContent = String(state.score);
+  elHelped.textContent = String(state.helped);
+  elHigh.textContent = String(state.highscore);
+  elMedkits.textContent = state.medkits > 0 ? '🩹'.repeat(state.medkits) : 'leer';
+  elLevel.textContent = String(state.level);
+  elSpeed.textContent = String(Math.round(Math.abs(player.speed) * 3.6));
+
+  let target = null, label = '';
+  if (state.mission) {
+    target = state.mission.pos;
+    label = '🆘 Person in Not: ' + Math.round(Math.sqrt(L.dist2(player.x, player.z, target.x, target.z))) + ' m';
+    elPatienceWrap.style.display = 'block';
+    const ratio = state.mission.patience / state.mission.maxPatience;
+    elPatienceBar.style.width = (ratio * 100) + '%';
+    elPatienceBar.style.background = ratio > 0.5 ? '#52be80' : (ratio > 0.25 ? '#f5b041' : '#e74c3c');
+  } else {
+    elPatienceWrap.style.display = 'none';
+    if (state.medkits <= 0) {
+      target = hospitalZone;
+      label = '🏥 Zur Zentrale auffüllen: ' + Math.round(Math.sqrt(L.dist2(player.x, player.z, target.x, target.z))) + ' m';
+    } else {
+      label = '… neuer Einsatz kommt gleich';
+    }
+  }
+  elObjText.textContent = label;
+  if (target) {
+    const worldAngle = Math.atan2(target.x - player.x, target.z - player.z);
+    const rel = L.normalizeAngle(worldAngle - player.heading);
+    elArrow.style.display = 'inline-block';
+    elArrow.style.transform = 'rotate(' + rel + 'rad)';
+  } else {
+    elArrow.style.display = 'none';
+  }
+
+  const progress = state.medkits <= 0 ? state.resupplyProgress / 1.5 : state.helpProgress / 1.5;
+  if (progress > 0.01) {
+    elHelpWrap.style.display = 'block';
+    elHelpBar.style.width = Math.min(100, progress * 100) + '%';
+  } else {
+    elHelpWrap.style.display = 'none';
+  }
+}
+
+// ---------- Sound ----------
+let actx = null, master = null, engineOsc = null, engineGain = null, sirenOsc = null, sirenGain = null;
+let muted = false, sirenPhase = 0;
+function ensureAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    master = actx.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(actx.destination);
+    engineOsc = actx.createOscillator();
+    engineOsc.type = 'sawtooth';
+    engineGain = actx.createGain(); engineGain.gain.value = 0;
+    engineOsc.connect(engineGain); engineGain.connect(master);
+    engineOsc.start();
+    sirenOsc = actx.createOscillator();
+    sirenOsc.type = 'square';
+    sirenGain = actx.createGain(); sirenGain.gain.value = 0;
+    sirenOsc.connect(sirenGain); sirenGain.connect(master);
+    sirenOsc.start();
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+function tone(freq, dur, type, vol, delay) {
+  if (!actx || muted) return;
+  const t0 = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.15, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(master);
+  o.start(t0); o.stop(t0 + dur);
+}
+function sndSuccess() { tone(523, 0.15, 'triangle', 0.2); tone(659, 0.15, 'triangle', 0.2, 0.12); tone(784, 0.25, 'triangle', 0.2, 0.24); }
+function sndFail() { tone(300, 0.3, 'sawtooth', 0.08); tone(220, 0.4, 'sawtooth', 0.08, 0.2); }
+function sndClick() { tone(900, 0.08, 'square', 0.08); }
+
+// ---------- Einsätze ----------
+function spawnMission() {
+  const maxD = L.spawnMaxDist(state.level);
+  const idx = L.pickSpot(spots, player.x, player.z, 30, maxD, state.lastSpot, rng);
+  state.lastSpot = idx;
+  const spot = spots[idx];
+  const person = buildPerson();
+  person.position.set(spot.x, 0, spot.z);
+  person.rotation.y = rng() * Math.PI * 2;
+  scene.add(person);
+  const patience = L.patienceForLevel(state.level);
+  state.mission = { pos: spot, person, patience, maxPatience: patience };
+  toast('🆘 Neuer Einsatz! Dem roten Kreuz folgen.');
+}
+function removeMission() {
+  if (state.mission) {
+    scene.remove(state.mission.person);
+    state.mission = null;
+  }
+}
+function completeHelp() {
+  const ratio = state.mission.patience / state.mission.maxPatience;
+  const gain = L.scoreForHelp(ratio);
+  state.score += gain;
+  state.helped++;
+  state.medkits--;
+  if (state.score > state.highscore) {
+    state.highscore = state.score;
+    try { localStorage.setItem('sani-toeff-highscore', String(state.highscore)); } catch (e) {}
+  }
+  sndSuccess();
+  toast('💚 Geholfen! +' + gain + ' Punkte');
+  removeMission();
+  state.helpProgress = 0;
+  if (state.helped % 3 === 0) {
+    state.level++;
+    rebuildTraffic(state.level);
+    toast('📈 Stufe ' + state.level + ' – mehr Verkehr, aber du schaffst das!');
+  }
+  if (state.medkits > 0) state.spawnIn = 2.5;
+  else toast('🩹 Material leer – ab zur Zentrale (großes Kreuz)!');
+}
+function failMission() {
+  sndFail();
+  toast('⏳ Die Person musste leider weiterwarten … neuer Einsatz kommt!');
+  removeMission();
+  state.spawnIn = 2.5;
+}
+
+// ---------- Update ----------
+let collisionCooldown = 0;
+function update(dt, time) {
+  // Spieler-Physik
+  const onRoadNow = L.onRoad(player.x, player.z, roadsX, roadsZ, ROAD_HALF + 0.5);
+  const maxS = onRoadNow ? MAX_SPEED : GRASS_SPEED;
+  if (input.up) player.speed += 12 * dt;
+  else if (input.down) player.speed -= 22 * dt;
+  else player.speed -= Math.sign(player.speed) * Math.min(Math.abs(player.speed), 6 * dt);
+  player.speed = Math.max(-6, Math.min(maxS, player.speed));
+
+  const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const speedFactor = Math.min(1, Math.abs(player.speed) / 6);
+  player.heading += steer * 1.9 * dt * speedFactor * (player.speed < 0 ? -1 : 1);
+  player.lean += ((-steer * speedFactor * 0.35) - player.lean) * Math.min(1, 6 * dt);
+
+  player.x += Math.sin(player.heading) * player.speed * dt;
+  player.z += Math.cos(player.heading) * player.speed * dt;
+  player.x = Math.max(-CITY + 2, Math.min(CITY - 2, player.x));
+  player.z = Math.max(-CITY + 2, Math.min(CITY - 2, player.z));
+
+  const resolved = L.resolveCollision(player.x, player.z, 1.1, collisionBoxes);
+  if (resolved.hit) player.speed *= 0.3;
+  player.x = resolved.x; player.z = resolved.z;
+
+  moped.position.set(player.x, 0, player.z);
+  moped.rotation.y = player.heading;
+  moped.rotation.z = player.lean;
+
+  // Verkehr
+  collisionCooldown = Math.max(0, collisionCooldown - dt);
+  for (const car of traffic) {
+    const wp = car.route[car.wp];
+    const dx = wp[0] - car.mesh.position.x, dz = wp[1] - car.mesh.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1.2) {
+      car.wp = (car.wp + 1) % car.route.length;
+    } else {
+      const step = Math.min(d, car.speed * dt);
+      car.mesh.position.x += (dx / d) * step;
+      car.mesh.position.z += (dz / d) * step;
+      const targetHeading = Math.atan2(dx, dz);
+      car.mesh.rotation.y += L.normalizeAngle(targetHeading - car.mesh.rotation.y) * Math.min(1, 5 * dt);
+    }
+    if (collisionCooldown <= 0 && L.dist2(player.x, player.z, car.mesh.position.x, car.mesh.position.z) < 9) {
+      player.speed *= 0.35;
+      collisionCooldown = 1.5;
+      toast('⚠️ Vorsicht, Verkehr!');
+      sndClick();
+    }
+  }
+
+  // Einsätze
+  if (state.mission) {
+    state.mission.patience -= dt;
+    state.mission.person.children[state.mission.person.children.length - 1].position.y = 2.9 + Math.sin(time * 4) * 0.25;
+    if (state.mission.patience <= 0) failMission();
+  } else if (state.medkits > 0 && state.spawnIn > 0) {
+    state.spawnIn -= dt;
+    if (state.spawnIn <= 0) spawnMission();
+  }
+
+  // Helfen / Auffüllen
+  if (state.medkits <= 0) {
+    const near = L.dist2(player.x, player.z, hospitalZone.x, hospitalZone.z) < hospitalZone.r * hospitalZone.r;
+    if (near && Math.abs(player.speed) < 1.5) {
+      state.resupplyProgress += dt;
+      if (state.resupplyProgress >= 1.5) {
+        state.resupplyProgress = 0;
+        state.medkits = 3;
+        state.spawnIn = 1.5;
+        sndSuccess();
+        toast('🩹 Material aufgefüllt – bereit für den nächsten Einsatz!');
+      }
+    } else {
+      state.resupplyProgress = Math.max(0, state.resupplyProgress - dt * 2);
+    }
+    state.helpProgress = 0;
+  } else if (state.mission && input.help &&
+             L.canHelp(player.x, player.z, state.mission.pos.x, state.mission.pos.z, player.speed, state.medkits)) {
+    state.helpProgress += dt;
+    if (state.helpProgress >= 1.5) completeHelp();
+  } else {
+    state.helpProgress = Math.max(0, state.helpProgress - dt * 2);
+  }
+
+  // Kamera
+  const back = 9, height = 5;
+  const desiredX = player.x - Math.sin(player.heading) * back;
+  const desiredZ = player.z - Math.cos(player.heading) * back;
+  const k = 1 - Math.exp(-dt * 4);
+  camera.position.x += (desiredX - camera.position.x) * k;
+  camera.position.z += (desiredZ - camera.position.z) * k;
+  camera.position.y += (height - camera.position.y) * k;
+  camera.lookAt(player.x + Math.sin(player.heading) * 3, 1.6, player.z + Math.cos(player.heading) * 3);
+
+  // Sound
+  if (engineOsc) {
+    const sp = Math.abs(player.speed) / MAX_SPEED;
+    engineOsc.frequency.value = 55 + sp * 110;
+    engineGain.gain.value = state.running && !muted ? 0.012 + sp * 0.03 : 0;
+    sirenPhase += dt;
+    sirenOsc.frequency.value = 800 + Math.sin(sirenPhase * 7) * 280;
+    sirenGain.gain.value = state.running && state.sirenOn && !muted ? 0.035 : 0;
+  }
+  zoneMarker.position.y = 4.5 + Math.sin(time * 3) * 0.3;
+  updateHud();
+}
+
+// ---------- Schleife ----------
+let last = performance.now();
+moped.position.set(player.x, 0, player.z);
+moped.rotation.y = player.heading;
+camera.position.set(player.x - Math.sin(player.heading) * 9, 5, player.z - Math.cos(player.heading) * 9);
+camera.lookAt(player.x, 1.6, player.z);
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (state.running) update(dt, now / 1000);
+  else zoneMarker.position.y = 4.5 + Math.sin(now / 1000 * 3) * 0.3;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- Steuerung ----------
+const KEYMAP = {
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  w: 'up', s: 'down', a: 'left', d: 'right',
+  W: 'up', S: 'down', A: 'left', D: 'right',
+};
+window.addEventListener('keydown', (e) => {
+  const k = KEYMAP[e.key];
+  if (k) { input[k] = true; e.preventDefault(); }
+  if (e.key === ' ') { input.help = true; e.preventDefault(); }
+  if (e.key === 'h' || e.key === 'H') toggleSiren();
+  if (e.key === 'Enter' && !state.running) startGame();
+});
+window.addEventListener('keyup', (e) => {
+  const k = KEYMAP[e.key];
+  if (k) { input[k] = false; e.preventDefault(); }
+  if (e.key === ' ') { input.help = false; e.preventDefault(); }
+});
+
+document.querySelectorAll('.cbtn[data-k]').forEach((btn) => {
+  const k = btn.dataset.k;
+  const press = (e) => { e.preventDefault(); input[k] = true; btn.classList.add('pressed'); ensureAudio(); };
+  const release = (e) => { e.preventDefault(); input[k] = false; btn.classList.remove('pressed'); };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+const helpBtn = el('helpBtn');
+helpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); input.help = true; helpBtn.classList.add('pressed'); ensureAudio(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
+  helpBtn.addEventListener(ev, (e) => { e.preventDefault(); input.help = false; helpBtn.classList.remove('pressed'); }));
+
+function toggleSiren() {
+  ensureAudio();
+  state.sirenOn = !state.sirenOn;
+  el('sirenBtn').classList.toggle('on', state.sirenOn);
+}
+el('sirenBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleSiren(); });
+el('muteBtn').addEventListener('click', () => {
+  muted = !muted;
+  if (master) master.gain.value = muted ? 0 : 1;
+  el('muteBtn').textContent = muted ? '🔇' : '🔊';
+});
+
+// ---------- Start ----------
+function startGame() {
+  ensureAudio();
+  el('startOverlay').classList.add('hidden');
+  state.running = true;
+  state.spawnIn = 1.5;
+  last = performance.now();
+  updateHud();
+  toast('🚑 Einsatzbereit! Dem roten Kreuz folgen.');
+}
+startBtn.addEventListener('click', startGame);
+updateHud();
+</script>
+</body>
+</html>

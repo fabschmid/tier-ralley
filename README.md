@@ -33,3 +33,7 @@ Einfach `index.html` in einem modernen Browser öffnen (Chrome, Firefox, Safari,
 - 🍕 **Pizza-Lieferdienst** (`pizza-lieferdienst/`): Pseudo-3D-Fahrspiel durch die Stadt –
   Pizzen ausliefern und Trinkgeld sammeln. Nach dem Merge spielbar unter
   <https://fabschmid.github.io/tier-ralley/pizza-lieferdienst/>
+- 🚑 **Sanitäts-Töff** (`sani-toeff/`): Echtes 3D-Fahrspiel – mit dem Töff zu
+  Menschen in Not fahren und helfen (benötigt Internet für die 3D-Engine).
+  Nach dem Merge spielbar unter
+  <https://fabschmid.github.io/tier-ralley/sani-toeff/>
