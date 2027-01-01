@@ -96,7 +96,7 @@
     <button class="cbtn" id="liftBtn" title="Hochheben / Hinstellen">✋</button>
     <button class="cbtn" id="throwBtn" title="Sanft werfen">🤾</button>
     <button class="cbtn" id="doorBtn" title="Tür: rein/raus (T)">🚪</button>
-    <button class="cbtn" id="followBtn" title="Alle Tiere rufen (C)">🐾</button>
+    <button class="cbtn" id="followBtn" title="Ein Tier rufen (C)">🐾</button>
   </div>
 </div>
 
@@ -106,9 +106,9 @@
   <p>💚 <b>Streicheln</b> gibt Punkte – für jede Tierart zum ersten Mal gibt's einen Extra-Bonus!<br>
   ✋ <b>Kleine Tiere hochheben</b> und 🤾 <b>sanft werfen</b> – sie landen weich im Heu und hüpfen weiter.<br>
   🏇 <b>Auf Pferd oder Esel reiten</b> und über den Hof galoppieren!<br>
-  🚪 <b>Ins Bauernhaus und in die Scheune hineingehen</b> und 🐾 <b>alle Tiere rufen</b>, damit sie dir folgen!</p>
-  <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten · <b>🚪</b> Tür · <b>🐾</b> folgen<br>
-  Am Computer: WASD/Pfeiltasten, <b>E</b> = streicheln, <b>F</b> = hochheben, <b>Q</b> = werfen, <b>R</b> = reiten, <b>T</b> = Tür, <b>C</b> = Tiere rufen.</p>
+  🚪 <b>Ins Bauernhaus und in die Scheune hineingehen</b> und 🐾 <b>ein Tier rufen</b>, das dir folgt – immer eins nach dem anderen!</p>
+  <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten · <b>🚪</b> Tür · <b>🐾</b> Tier rufen<br>
+  Am Computer: WASD/Pfeiltasten, <b>E</b> = streicheln, <b>F</b> = hochheben, <b>Q</b> = werfen, <b>R</b> = reiten, <b>T</b> = Tür, <b>C</b> = Tier rufen.</p>
   <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
   <button class="big-btn" id="startBtn" disabled>Auf den Hof! 🚜</button>
 </div>
@@ -135,7 +135,7 @@ window.FarmLogic = (function () {
   function canRide(speciesKey) { return !!SPECIES[speciesKey] && SPECIES[speciesKey].rideable; }
   function inReach(dist, maxDist) { return dist <= maxDist; }
   function throwVelocity(heading, power) {
-    return { vx: Math.sin(heading) * power, vy: 6, vz: Math.cos(heading) * power };
+    return { vx: Math.sin(heading) * power, vy: 7, vz: Math.cos(heading) * power };
   }
   // Wirf-Physik: Schwerkraft, weiche Landung auf y=0.
   function stepThrown(p, v, dt) {
@@ -379,6 +379,35 @@ function fenceLine(x1, z1, x2, z2, gate) {
     }
     addCollision(cxp, czp, Math.abs(nx) * segLen + 0.6, Math.abs(nz) * segLen + 0.6);
   }
+  if (gate) {
+    const midX = x1 + nx * (len / 2), midZ = z1 + nz * (len / 2);
+    const angle = Math.atan2(-nz, nx);
+    [-2.5, 2.5].forEach((off) => {
+      box(0.3, 1.6, 0.3, postMat, x1 + nx * (len / 2 + off), 0.8, z1 + nz * (len / 2 + off));
+    });
+    // Sichtbares, weit geöffnetes Zauntor (blockiert die Öffnung nicht)
+    const gateGroup = new THREE.Group();
+    const leafW = 4.6;
+    for (let r = 0; r < 3; r++) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.14, 0.1), postMat);
+      rail.position.set(leafW / 2, 0.35 + r * 0.4, 0);
+      rail.castShadow = true;
+      gateGroup.add(rail);
+    }
+    [0.07, leafW - 0.07].forEach((lx) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 0.12), postMat);
+      bar.position.set(lx, 0.75, 0);
+      gateGroup.add(bar);
+    });
+    const diag = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(leafW, 0.9), 0.12, 0.08), postMat);
+    diag.position.set(leafW / 2, 0.75, 0);
+    diag.rotation.z = Math.atan2(0.9, leafW);
+    gateGroup.add(diag);
+    gateGroup.position.set(midX - nx * 2.5, 0, midZ - nz * 2.5);
+    gateGroup.rotation.y = angle + 1.9;
+    gateGroup.userData.isGate = true;
+    scene.add(gateGroup);
+  }
 }
 function pasture(minX, maxX, minZ, maxZ, gateSide) {
   fenceLine(minX, minZ, maxX, minZ, gateSide === 'n');
@@ -474,13 +503,17 @@ function buildQuadruped(opt) {
   body.castShadow = true;
   g.add(body);
   const legGeo = new THREE.BoxGeometry(opt.legW, opt.legH, opt.legW);
+  legGeo.translate(0, -opt.legH / 2, 0); // Ursprung oben: Beine schwingen an der Hüfte
   const legMat = mat(opt.legs || opt.body, 0.9);
+  const legs = [];
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => {
     const leg = new THREE.Mesh(legGeo, legMat);
-    leg.position.set(sx * (opt.w / 2 - opt.legW), opt.legH / 2, sz * (opt.l / 2 - opt.legW));
+    leg.position.set(sx * (opt.w / 2 - opt.legW), opt.legH, sz * (opt.l / 2 - opt.legW));
     leg.castShadow = true;
     g.add(leg);
+    legs.push(leg);
   });
+  g.userData.legs = legs;
   const head = new THREE.Mesh(new THREE.BoxGeometry(opt.hw, opt.hh, opt.hl), mat(opt.head || opt.body, 0.9));
   head.position.set(0, opt.legH + opt.h + opt.hh / 2 - 0.1, opt.l / 2 + opt.hl / 2 - 0.15);
   head.castShadow = true;
@@ -629,6 +662,13 @@ addAnimal('rabbit', 14, -20, { minX: 5, maxX: 20, minZ: -30, maxZ: -12 });
 addAnimal('rabbit', -14, -30, { minX: -20, maxX: -5, minZ: -38, maxZ: -22 });
 addAnimal('cat', -38, -40, { minX: -55, maxX: -30, minZ: -45, maxZ: -30 });
 addAnimal('dog', 0, 0, yardBounds);
+// Sechs neue Tiere
+addAnimal('chicken', 10, 20, yardBounds);
+addAnimal('chicken', -14, 8, yardBounds);
+addAnimal('duck', -50, -22, { minX: -55, maxX: -35, minZ: -30, maxZ: -10 });
+addAnimal('rabbit', 8, -26, { minX: 5, maxX: 20, minZ: -30, maxZ: -12 });
+addAnimal('pig', 12, 6, yardBounds);
+addAnimal('sheep', 60, -50, sheepBounds);
 
 // ---------- Innenräume: Bauernhaus & Scheune begehbar ----------
 const HOUSE_DOOR = { x: -45, z: -41.5 };
@@ -662,11 +702,44 @@ function buildInterior(opts) {
     g.add(m);
     boxes.push({ minX: w.x - w.w / 2, maxX: w.x + w.w / 2, minZ: w.z - w.d / 2, maxZ: w.z + w.d / 2 });
   }
+  // Sichtbare Innentür an der Südwand (Ausgang) mit Rahmen, Klinke und Schild
+  const doorZ = opts.cz + opts.d / 2 - 0.25;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 0.12),
+    new THREE.MeshStandardMaterial({ color: opts.doorColor || 0x6d4c41, roughness: 0.8 }));
+  door.position.set(opts.cx, 1.2, doorZ);
+  g.add(door);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.8 });
+  [-1, 1].forEach((sd) => {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.16), frameMat);
+    fr.position.set(opts.cx + sd * 0.87, 1.3, doorZ - 0.02);
+    g.add(fr);
+  });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 0.16), frameMat);
+  lintel.position.set(opts.cx, 2.55, doorZ - 0.02);
+  g.add(lintel);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0xf4d03f, metalness: 0.6, roughness: 0.3 }));
+  knob.position.set(opts.cx + 0.55, 1.1, doorZ - 0.1);
+  g.add(knob);
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width = 256; signCanvas.height = 64;
+  const sg = signCanvas.getContext('2d');
+  sg.fillStyle = '#33691e'; sg.fillRect(0, 0, 256, 64);
+  sg.fillStyle = '#ffffff';
+  sg.font = 'bold 36px sans-serif';
+  sg.textAlign = 'center'; sg.textBaseline = 'middle';
+  sg.fillText('RAUS 🚪', 128, 34);
+  const signTex = new THREE.CanvasTexture(signCanvas);
+  signTex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex, depthTest: false, transparent: true }));
+  sign.scale.set(2.2, 0.55, 1);
+  sign.position.set(opts.cx, 2.95, doorZ - 0.2);
+  g.add(sign);
   const light = new THREE.PointLight(0xffe0a8, 40, 30, 2);
   light.position.set(opts.cx, wallH - 0.4, opts.cz);
   g.add(light);
   scene.add(g);
-  return { group: g, boxes, cx: opts.cx, cz: opts.cz, w: opts.w, d: opts.d,
+  return { group: g, boxes, cx: opts.cx, cz: opts.cz, w: opts.w, d: opts.d, doorMesh: door,
            door: { x: opts.cx, z: opts.cz + opts.d / 2 - 0.8 },
            spawn: { x: opts.cx, z: opts.cz + opts.d / 2 - 1.6, heading: Math.PI } };
 }
@@ -750,7 +823,7 @@ function spawnHearts(x, y, z, count) {
 const state = {
   running: false, score: 0, highscore: 0,
   collected: {}, petProgress: 0, ridePoints: 0,
-  area: 'outside', followMode: false, returnPos: null,
+  area: 'outside', follower: null, returnPos: null,
 };
 try { state.highscore = parseInt(localStorage.getItem('bauernhof-highscore')) || 0; } catch (e) { state.highscore = 0; }
 const input = { up: false, down: false, left: false, right: false, pet: false };
@@ -810,7 +883,7 @@ function updateHud() {
   if (door === 'exit') hint = '🚪 T = hinausgehen';
   else if (door === 'house') hint = '🚪 T = ins Bauernhaus';
   else if (door === 'barn') hint = '🚪 T = in die Scheune';
-  if (state.followMode) hint = (hint ? hint + ' · ' : '') + '🐾 Tiere folgen dir (C = aus)';
+  if (state.follower) hint = (hint ? hint + ' · ' : '') + '🐾 ' + L.SPECIES[state.follower.species].name + ' folgt dir (C = nach Hause)';
   if (hint) { elHintText.textContent = hint; elHint.style.display = 'block'; }
   else elHint.style.display = 'none';
   if (state.petProgress > 0.02) {
@@ -889,7 +962,7 @@ function tryThrow() {
   const a = player.holding;
   player.holding = null;
   a.state = 'thrown';
-  a.vel = L.throwVelocity(player.heading, 8);
+  a.vel = L.throwVelocity(player.heading, 11);
   a.group.position.set(player.x, 1.8, player.z);
   sndWhoosh();
   toast('🤾 Wheee! Das Tier landet weich im Heu.');
@@ -945,6 +1018,18 @@ function doPetTick(dt) {
   }
 }
 
+// ---------- Beinanimation ----------
+function animateLegs(a, time, speedAbs) {
+  const legs = a.group.userData.legs;
+  if (!legs) return;
+  const amp = Math.min(1, speedAbs / 4) * 0.55;
+  const gait = Math.sin(time * 9 + a.phase);
+  legs[0].rotation.x = gait * amp;   // diagonal: vorne links + hinten rechts
+  legs[3].rotation.x = gait * amp;
+  legs[1].rotation.x = -gait * amp;  // vorne rechts + hinten links
+  legs[2].rotation.x = -gait * amp;
+}
+
 // ---------- Türen & Folgen ----------
 function nearDoor() {
   if (state.area === 'house') {
@@ -990,16 +1075,31 @@ function tryDoor() {
 function toggleFollow() {
   if (!state.running) return;
   ensureAudio();
-  state.followMode = !state.followMode;
-  el('followBtn').classList.toggle('on', state.followMode);
-  if (state.followMode) {
-    toast('🐾 Komm, meine Tiere! Alle folgen dir jetzt.');
-    tone(600, 900, 0.2, 'sine', 0.1);
+  if (state.area !== 'outside') { toast('Drinnen kannst du keine Tiere rufen – geh zuerst hinaus.'); return; }
+  const near = nearestAnimal(3.5);
+  if (state.follower) {
+    if (near && near !== state.follower) {
+      // Tier wechseln: das alte geht nach Hause, das neue folgt
+      const old = state.follower;
+      old.wander = { x: old.home.x, z: old.home.z }; old.waitTimer = 1;
+      state.follower = near;
+      near.wander = null;
+      toast('🐾 Jetzt folgt dir ' + L.SPECIES[near.species].name + ' – ' + L.SPECIES[old.species].name + ' geht nach Hause.');
+    } else {
+      const old = state.follower;
+      state.follower = null;
+      old.wander = { x: old.home.x, z: old.home.z }; old.waitTimer = 1;
+      toast('🐾 ' + L.SPECIES[old.species].name + ' geht zurück auf die Weide.');
+    }
   } else {
-    toast('🐾 Die Tiere gehen zurück auf ihre Weide.');
-    for (const a of animals) { a.wander = { x: a.home.x, z: a.home.z }; a.waitTimer = 1; }
-    tone(900, 500, 0.2, 'sine', 0.1);
+    const a = nearestAnimal(6);
+    if (!a) { toast('Kein Tier in der Nähe – geh näher heran und drücke 🐾.'); return; }
+    state.follower = a;
+    a.wander = null;
+    toast('🐾 ' + L.SPECIES[a.species].name + ' folgt dir jetzt! Nochmal 🐾 = nach Hause schicken.');
   }
+  el('followBtn').classList.toggle('on', !!state.follower);
+  tone(600, 900, 0.2, 'sine', 0.1);
 }
 
 // ---------- Update ----------
@@ -1037,6 +1137,7 @@ function update(dt, time) {
     const a = player.riding;
     a.group.position.set(player.x, 0, player.z);
     a.group.rotation.y = player.heading;
+    animateLegs(a, time, Math.abs(player.speed));
     playerGroup.position.set(player.x, 1.9, player.z);
     playerGroup.rotation.y = player.heading;
     if (Math.abs(player.speed) > 2) {
@@ -1074,9 +1175,9 @@ function update(dt, time) {
       continue;
     }
     if (a.state === 'ridden') continue;
-    if (state.followMode && state.area === 'outside') {
-      // Alle Tiere folgen dem Spieler in Formation
-      const target = L.followTarget(player.x, player.z, player.heading, a.idx);
+    if (state.follower === a && state.area === 'outside') {
+      // Genau ein Tier folgt dem Spieler hinterher
+      const target = L.followTarget(player.x, player.z, player.heading, 0);
       const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
       const speed = Math.min(18, dist > 25 ? 18 : Math.max(2.5, Math.abs(player.speed) + 1.5));
       const step = L.followStep(pos, target, speed, dt);
@@ -1084,6 +1185,9 @@ function update(dt, time) {
         pos.x = step.x; pos.z = step.z;
         a.group.rotation.y += L.normalizeAngle(step.heading - a.group.rotation.y) * Math.min(1, 6 * dt);
         a.group.position.y = Math.abs(Math.sin(time * 10 + a.phase)) * 0.08;
+        animateLegs(a, time, speed);
+      } else {
+        animateLegs(a, time, 0);
       }
     } else {
       // Idle: umherlaufen im eigenen Bereich
@@ -1095,7 +1199,7 @@ function update(dt, time) {
       if (a.wander) {
         const dx = a.wander.x - pos.x, dz = a.wander.z - pos.z;
         const d = Math.hypot(dx, dz);
-        if (d < 0.4) { a.wander = null; }
+        if (d < 0.4) { a.wander = null; animateLegs(a, time, 0); }
         else {
           const sp = a.species === 'chicken' || a.species === 'rabbit' ? 1.6 : 0.9;
           pos.x += (dx / d) * sp * dt;
@@ -1103,6 +1207,7 @@ function update(dt, time) {
           const targetHeading = Math.atan2(dx, dz);
           a.group.rotation.y += L.normalizeAngle(targetHeading - a.group.rotation.y) * Math.min(1, 4 * dt);
           a.group.position.y = Math.abs(Math.sin(time * 8 + a.phase)) * 0.06;
+          animateLegs(a, time, sp);
         }
       }
     }
