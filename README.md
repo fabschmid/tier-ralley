@@ -41,3 +41,7 @@ Einfach `index.html` in einem modernen Browser öffnen (Chrome, Firefox, Safari,
   streicheln für Punkte, hochheben, sanft werfen und reiten
   (benötigt Internet für die 3D-Engine). Nach dem Merge spielbar unter
   <https://fabschmid.github.io/tier-ralley/bauernhof/>
+- 🏝️ **Insel-Velo-Abenteuer** (`insel-velo/`): Eigenständige 3D-Welt mit drei
+  Inseln, animierten Bootfahrten, befahrbaren Bergen, Velo, Pump Track und
+  Töpfen als Hindernissen (benötigt Internet für die 3D-Engine). Nach dem
+  Merge spielbar unter <https://fabschmid.github.io/tier-ralley/insel-velo/>
