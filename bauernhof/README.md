@@ -1,9 +1,10 @@
 # 🐴 Bauernhof-Welt 🐔
 
-Offene 3D-Bauernhof-Welt für Kinder (Three.js): alle Hoftiere entdecken,
-streicheln für Punkte, kleine Tiere hochheben und sanft werfen, auf Pferd
-und Esel reiten, in Bauernhaus und Scheune hineingehen und alle Tiere
-hinter sich herlaufen lassen.
+Eine große, detailliertere 3D-Bauernhof-Welt für Kinder (Three.js): 32 Tiere
+in 11 Arten entdecken, streicheln für Punkte, kleine Tiere hochheben und sanft
+werfen, reiten, Häuser betreten, ernten, füttern und Minispiele spielen.
+
+> Grafik: bewusst kinderfreundlicher, detailreicher 3D-Stil – nicht fotorealistisch.
 
 ## Spielen
 
@@ -21,61 +22,54 @@ CDN geladen) – oder auf GitHub Pages:
 | Sanft werfen | Q | 🤾 |
 | Reiten / Absteigen | R | 🏇 |
 | Tür rein/raus & Zauntor auf/zu | T | 🚪 |
-| Ein Tier rufen (Folgen an/aus/wechseln) | C | 🐾 |
-| Mais ernten | H | 🌾 |
-| Tier füttern | G | 🌽 |
+| Ein Tier rufen / wechseln / nach Hause schicken | C | 🐾 |
+| Timing-Ernte starten | H | 🌾 |
+| Zielwurf-Füttern starten | G | 🌽 |
 | Sitzen / Schlafen / Aufstehen | B | 💺 |
 | Springen (zu Fuß & beim Reiten) | Leertaste | 🦘 |
+| Minispiel: Aktion auslösen | Leertaste / Enter | großer Aktionsbutton |
+| Minispiel abbrechen | Esc | „Abbrechen“ |
 
-## Spielidee
+## Die große Welt
 
-- **11 Tierarten**: Pferd, Esel, Kuh, Schwein, Schaf, Ziege, Huhn, Ente,
-  Hase, Katze, Hund – in einer Welt mit Bauernhaus, Scheune, Silo,
-  Weiden mit Zäunen, Teich, Maisfeld, Heubalen und Bäumen.
-- **Streicheln = Punkte**: +10 pro Streicheleinheit, +60 beim ersten Mal
-  pro Tierart (Neuentdeckungs-Bonus). Die Tierleiste oben zeigt, welche
-  Arten schon gestreichelt wurden. Herzen inklusive!
-- **Hochheben & Werfen**: kleine Tiere lassen sich tragen und sanft werfen –
-  sie landen weich, bekommen Herzen und hüpfen weiter. Große Tiere sind
-  zu schwer.
-- **Reiten**: Pferd (schnell) und Esel; beim Galopp gibt es Extrapunkte.
-- **Begehbare Häuser** 🚪: vor der Tür des Bauernhauses oder der Scheune
-  stehen und T/🚪 drücken. Drinnen gibt es Möbel (Tisch, Bett, Bilder,
-  Teppich) bzw. Heubalen und Tierboxen – Wände und Möbel sind solid.
-  Mit T/🚪 an der Innentür geht es wieder nach draußen. Im Sattel geht
-  das Hineingehen nicht (erst absteigen).
-- **Ein Tier folgt** 🐾: mit C/🐾 rufst du das Tier in deiner Nähe – genau
-  **eins** folgt dir hinterher (auch beim Reiten). Geh zu einem anderen Tier
-  und drücke wieder C, um zu wechseln; ohne Tier in der Nähe schickst du den
-  Begleiter nach Hause. In Innenräumen wartet er draußen.
-- **Sichtbare Türen** 🚪: In Bauernhaus und Scheune gibt es jetzt eine
-  richtige Tür mit Rahmen, Klinke und „RAUS"-Schild über der Tür.
-- **Schaltbare Zauntore** ⛓️: Alle Weiden und der Hofeingang haben sichtbare
-  Holztore mit Torpfosten. Mit T/🚪 in Tor-Nähe auf- und zumachen – auch im
-  Sattel. Geschlossen blockiert das Tor, geöffnet ist der Durchgang frei;
-  die Tore schwingen animiert auf und zu.
-- **26 Tiere** (6 neue: 2 Hühner, 1 Ente, 1 Hase, 1 Schwein, 1 Schaf).
-- **Beinanimation**: Pferd und Esel (und alle Vierbeiner) bewegen beim
-  Reiten, Folgen und Laufen die Beine im diagonalen Gang.
-- **Weiter werfen**: Tiere fliegen jetzt etwas weiter und länger.
-- **Springen** 🦘: Beim Reiten mit Leertaste/🦘 springen – Pferd höher als
-  Esel, über niedrige Zäune hinweg, mit angezogenen Beinen in der Luft.
-- **Hellere Optik**: freundlicherer Himmel, mehr Sonnen- und Umgebungslicht,
-  helleres Gras.
-- **32 Tiere** (6 weitere: Pferd, Kuh, Ziege, Huhn, Hase, Ente).
-- **Sitzen & Schlafen** 💺: Im Bauernhaus ans Bett oder den Stuhl gehen und
-  B/💺 drücken – sitzen, im Bett liegen mit 💤 und abdunkelndem Bildschirm.
-  Aufwachen mit B/💺 oder einer Richtungstaste.
-- **Hof-Helfer** 👩‍🌾: Bäuerin Anna und Bauer Ben arbeiten mit Hacke auf dem
-  Maisfeld. Wer in ihrer Nähe ist, bekommt alle paar Sekunden einen
-  Maiskolben geschenkt (max. 10 auf Vorrat).
-- **Schönere Welt** 🪨: Steinwege mit Steintextur und Steinplatz auf dem Hof,
-  Erdwege zu Feld und Scheune, roter Offenstall mit Boxen und Heu,
-  verschönerte Scheune (weiße Eckbretter, Fenster, Heuluke, Wetterfahne)
-  und rote Zäune/Tore.
-- **Springen zu Fuß** 🦘: Leertaste/🦘 funktioniert jetzt auch ohne Tier.
-- **Ernten & Füttern** 🌾🌽: Am Maisfeld im Norden H/🌾 drücken (+5 Punkte,
-  Mais wächst nach 25 s nach), dann mit G/🌽 ein Tier in der Nähe füttern
-  (+10 Punkte, Herzen und Freudenhüpfer). Der Mais-Vorrat steht oben im HUD.
-- Kindgerecht: kein Game Over, keine verletzten Tiere, verzeihende
-  Steuerung, Highscore wird lokal gespeichert.
+- **Obstgarten im Westen** mit Apfelbäumen und Bienenstöcken.
+- **Gemüsegarten im Osten** mit Karotten, Kohl, Kürbissen und Vogelscheuche.
+- **Blumenwiese im Süden** mit Picknickdecke, Korb, großer Eiche und
+  animierten Schmetterlingen.
+- Steinwege und ein Steinplatz, Erdwege, roter Offenstall, verschönerte
+  Scheune mit Wetterfahne sowie rote Zäune und schaltbare Tore.
+- Detailliertere Modelle mit runden Körpern, Augen, Hufe und Gefieder,
+  Himmelsverlauf, fernen Hügeln, weicheren Wolken und ACES-Tonmapping.
+
+## Minispiele
+
+- **Timing-Ernte** 🌾: H/🌾 in Mais-Nähe drücken. Den roten Marker mit
+  Leertaste/Enter oder dem Aktionsbutton im grünen Feld stoppen.
+  Guter Treffer: **+8 Punkte**, perfekter Treffer in der Mitte: **+15**.
+  Der Mais wächst nach 25 Sekunden nach.
+- **Zielwurf-Füttern** 🌽: G/🌽 in Tier-Nähe drücken. Das Zielkreuz in der
+  Mitte der Scheibe treffen. Guter Treffer: **+10 Punkte**, Volltreffer:
+  **+20**, dazu Herzen und ein Freudenhüpfer.
+- Fehlversuche kosten **keinen Mais** und die Pflanze bleibt stehen.
+  **Esc** oder „Abbrechen“ beendet jedes Minispiel ohne Strafe.
+  Während eines Minispiels pausiert die Welt.
+
+## Weitere Aktivitäten
+
+- **Streicheln** 💚: +10 Punkte, erste Streicheleinheit pro Tierart +60.
+- **Hochheben & sanftes Werfen** ✋🤾: kleine Tiere landen weich und hüpfen
+  weiter; große Tiere sind zu schwer.
+- **Reiten** 🏇: Pferd und Esel, jetzt mit erhöhtem Tempo; Galopp gibt
+  Extrapunkte. Auch zu Fuß ist das Tempo erhöht, die Lenkung wurde
+  entsprechend angepasst.
+- **Ein Begleiter** 🐾: genau ein Tier folgt, Wechsel durch Näherkommen zu
+  einem anderen Tier; es holt auch beim schnelleren Galopp auf.
+- **Begehbare Häuser** 🚪 und **schaltbare Zauntore** ⛓️, auch im Sattel.
+- **Sitzen & Schlafen** 💺 im Bauernhaus, mit 💤 und Abdunklung.
+- **Hof-Helfer** 👩‍🌾: Bäuerin Anna und Bauer Ben schenken in ihrer Nähe
+  Maiskolben (Geschenk-Vorrat max. 10).
+- **Längere, dickere Arme** sind reine Optik mit Arm-Schwung beim Laufen.
+  **Alle Interaktionsreichen bleiben unverändert.**
+
+Kindgerecht: kein Game Over, keine verletzten Tiere, Fehlversuche ohne
+Verlust, Highscore wird lokal gespeichert.
