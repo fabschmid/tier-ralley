@@ -20,11 +20,21 @@ Three.js von einem CDN geladen wird – oder nach dem Merge auf GitHub Pages:
 | Bremsen / rückwärts | S / ↓ | ▼ |
 | Lenken | A D / ← → | ◀ ▶ |
 | Springen | Leertaste | 🦘 |
+| Absteigen / in Velo-Nähe wieder aufsteigen | F | 🚶/🚲 |
 | Boot-Menü am Dock | E | 🚤 |
 | Insel auswählen | 1, 2 oder 3 im Boot-Menü | Insel-Knopf |
 | Zurück zum Dock | R | ↺ |
 | Ton an/aus | M | 🔊/🔇 |
-| Boot-Menü schließen | Esc | „Zurück zum Velo“ |
+| Boot-Menü schließen | Esc | „Zurück zum Spiel“ |
+
+## Absteigen und zu Fuß gehen
+
+Mit **F** oder dem **🚶-Button** steigst du ab. Das Velo bleibt an seiner
+Position stehen und die Figur wechselt in einen langsameren Geh-Modus. Gehe
+zum abgestellten Velo und drücke **F** oder den jetzt als **🚲** angezeigten
+Button, um wieder aufzusteigen. Das Aufsteigen funktioniert nur in einem
+Umkreis von 3,2 Einheiten und nicht während eines Sprungs. **R** bringt dich
+außerhalb der Bootfahrt mit dem Velo zurück ans Dock.
 
 ## Die drei Inseln
 
@@ -44,8 +54,9 @@ Three.js von einem CDN geladen wird – oder nach dem Merge auf GitHub Pages:
 Am Dock **E** oder 🚤 drücken und eine andere Insel auswählen. Das Boot fährt
 animiert über das Wasser, erzeugt Wellen und bringt dich zum Dock der Zielinsel.
 Die erste Ankunft auf jeder Insel gibt 50 Punkte. Ohne Docknähe lässt sich das
-Boot-Menü nicht öffnen. Während der Fahrt sind die Velo-Steuerung und das
-Boot-Menü gesperrt. Die Routen zur Palmen-Insel führen über einen südlichen
+Boot-Menü nicht öffnen. Zu Fuß muss man zuerst zum Velo zurückkehren und
+aufsteigen. Während der Fahrt sind die Velo-Steuerung und das Boot-Menü
+gesperrt. Die Routen zur Palmen-Insel führen über einen südlichen
 Wasser-Wegpunkt; automatisierte Tests prüfen alle sechs Fahrtrichtungen auf
 ausreichend Abstand zu allen Inselrändern.
 
@@ -59,5 +70,7 @@ ausreichend Abstand zu allen Inselrändern.
   Steigungen, Pump-Track-Wellen und Rundenzählung, Sprungphysik sowie ein
   Smoke-Test der kompletten Spieldatei mit simulierter Three.js-Umgebung sowie
   mit echten Three.js-Geometrien und -Materialien. Zusätzlich wurden Gipfel-
-  und Pump-Track-Erreichbarkeit mit Fahrphysik geprüft. Eine visuelle
+  und Pump-Track-Erreichbarkeit mit Fahrphysik geprüft. Eigene Tests decken
+  Absteigen, Geh-Bewegung, stehen bleibendes Velo, Nahbereich beim Aufsteigen,
+  F-Taste, Touch-Button sowie Sprung- und Boot-Sperren ab. Eine visuelle
   Browser-Prüfung war in der Sandbox nicht verfügbar.

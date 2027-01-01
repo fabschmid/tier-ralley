@@ -40,6 +40,7 @@
   #boatBtn { position: absolute; right: 26px; bottom: 108px; width: 70px; height: 70px; background: #5dade2; color: white; }
   #jumpBtn { position: absolute; right: 112px; bottom: 108px; width: 70px; height: 70px; background: #52be80; color: white; }
   #resetBtn { position: absolute; left: 26px; bottom: 108px; width: 58px; height: 58px; font-size: 26px; }
+  #dismountBtn { position: absolute; left: 96px; bottom: 108px; width: 70px; height: 70px; background: #f4d03f; color: #31445c; }
   .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
              padding: 22px; background: linear-gradient(180deg, #e8f8ff 0%, #b9e4ea 60%, #ffe8b5 100%); }
   .panel { width: min(680px, 96vw); max-height: 94vh; overflow: auto; padding: 26px 30px; border-radius: 28px;
@@ -68,8 +69,9 @@
     #hint { bottom: 166px; font-size: 13px; }
     #toast { bottom: 218px; font-size: 16px; }
     .cbtn { width: 64px; height: 64px; }
-    #boatBtn, #jumpBtn { width: 62px; height: 62px; }
+    #boatBtn, #jumpBtn, #dismountBtn { width: 62px; height: 62px; }
     #jumpBtn { right: 102px; }
+    #dismountBtn { left: 92px; }
     #islandButtons { grid-template-columns: 1fr; }
     .island-choice { min-height: 74px; }
     .island-choice span { display: inline; font-size: 28px; margin-right: 8px; }
@@ -82,17 +84,18 @@
 <div id="hud">
   <div class="hud-box">⭐ <span id="score">0</span> &nbsp; 🏆 <span id="highscore">0</span><br>
     🔁 Runden: <span id="laps">0</span> &nbsp; 🏝️ Inseln: <span id="visited">1/3</span><br>
-    🚲 <span id="speed">0</span> km/h &nbsp; 🐚 <span id="shells">0</span></div>
+    <span id="modeIcon">🚲</span> <span id="speed">0</span> km/h &nbsp; 🐚 <span id="shells">0</span></div>
   <div id="hud-right"><button class="icon-btn" id="muteBtn" title="Ton an/aus">🔊</button></div>
 </div>
 <div id="location">🏝️ Pump-Track-Insel</div>
 <div id="objective">Fahre den Pump Track und weiche den Töpfen aus!</div>
-<div id="hint">WASD / Pfeiltasten · Leertaste = Sprung · E = Boot</div>
+<div id="hint">WASD / Pfeiltasten · Leertaste = Sprung · F = absteigen · E = Boot</div>
 <div id="toast"></div>
 <div id="controls">
   <div class="pad left"><button class="cbtn" data-k="left">◀</button><button class="cbtn" data-k="right">▶</button></div>
   <div class="pad right"><button class="cbtn" data-k="down">▼</button><button class="cbtn" data-k="up">▲</button></div>
   <button class="cbtn" id="resetBtn" title="Zurück zum Dock">↺</button>
+  <button class="cbtn" id="dismountBtn" title="Absteigen / Aufsteigen (F)">🚶</button>
   <button class="cbtn" id="jumpBtn" title="Springen">🦘</button>
   <button class="cbtn" id="boatBtn" title="Boot und Inseln">🚤</button>
 </div>
@@ -105,8 +108,9 @@
        🌴 Auf der <b>Palmen-Insel</b> kannst du Muscheln am Strand sammeln.</p>
     <p>🚤 Fahre zum <b>Dock</b> und drücke <b>E</b> oder die Boot-Taste. Wähle eine Insel – das Boot fährt dich sichtbar hinüber!</p>
     <p><b>◀ ▶</b> lenken · <b>▲</b> pedalieren · <b>▼</b> bremsen<br>
-       <b>Leertaste</b> = springen · <b>E</b> = Boot · <b>R</b> = zurück zum Dock<br>
-       Bergauf wirst du langsamer, bergab rollst du schneller. Töpfe sind nur lustige Hindernisse – du wirst nicht verletzt.</p>
+       <b>Leertaste</b> = springen · <b>F</b> = absteigen / aufsteigen · <b>E</b> = Boot · <b>R</b> = Dock<br>
+       Zum Aufsteigen gehst du zu deinem abgestellten Velo. Bergauf wirst du langsamer, bergab rollst du schneller.<br>
+       Töpfe sind nur lustige Hindernisse – du wirst nicht verletzt.</p>
     <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
     <button class="big-btn" id="startBtn" disabled>Los radeln! 🚲</button>
   </div>
@@ -116,7 +120,7 @@
     <h2>🚤 Wohin soll das Boot fahren?</h2>
     <p>Wähle dein nächstes Insel-Abenteuer.</p>
     <div id="islandButtons"></div>
-    <button class="big-btn secondary" id="menuClose">Zurück zum Velo</button>
+    <button class="big-btn secondary" id="menuClose">Zurück zum Spiel</button>
   </div>
 </div>
 <script>
@@ -419,6 +423,7 @@ const state = {
   running: false, score: 0, highscore: 0, current: 0, visited: { 0: true }, laps: 0,
   shells: 0, summit: false, menuOpen: false, travel: null, potHits: 0,
   jumpY: 0, jumpVy: 0, time: 0, toastTimer: 0, waterTimer: 0, pumping: false,
+  riding: true, parkedBike: null,
 };
 try { state.highscore = Number(localStorage.getItem('insel-velo-highscore')) || 0; } catch (e) {}
 const player = { x: 0, z: 0, heading: Math.PI, speed: 0, slope: 1, lean: 0,
@@ -713,7 +718,8 @@ function buildIsland(island) {
 islands.forEach(buildIsland);
 const playerGroup = new THREE.Group();
 scene.add(playerGroup);
-const bikeGroup = new THREE.Group(); playerGroup.add(bikeGroup);
+const bikeGroup = new THREE.Group();
+scene.add(bikeGroup);
 const bikeFrameMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.3, metalness: 0.45 });
 const tireMat = mat(0x252a30, 0.85);
 const rimMat = mat(0xd9e1e8, 0.25, 0.75);
@@ -777,7 +783,28 @@ for (const side of [-1, 1]) {
   legs.push(leg);
 }
 box(0.65, 0.75, 0.28, mat(0xf4d03f, 0.8), 0, 1.72, -0.55, rider);
-playerGroup.userData = { wheels, legs, handlebar, crank, bike: bikeGroup, rider };
+const walker = new THREE.Group();
+playerGroup.add(walker);
+const walkerBody = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), shirtMat);
+walkerBody.scale.set(0.8, 1.15, 0.62); walkerBody.position.set(0, 1.25, 0); walkerBody.castShadow = true; walker.add(walkerBody);
+const walkerHead = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), skinMat);
+walkerHead.position.set(0, 1.95, 0); walkerHead.castShadow = true; walker.add(walkerHead);
+const walkerHelmet = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 7), mat(0xf4d03f, 0.45));
+walkerHelmet.scale.y = 0.72; walkerHelmet.position.set(0, 2.12, -0.02); walker.add(walkerHelmet);
+const walkerLegs = [], walkerArms = [];
+for (const side of [-1, 1]) {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), mat(0x252a30, 0.5));
+  eye.position.set(side * 0.11, 1.98, 0.27); walker.add(eye);
+  const arm = new THREE.Group(); arm.position.set(side * 0.36, 1.55, 0); walker.add(arm);
+  tubeBetween([0, 0, 0], [0, -0.55, 0], 0.08, skinMat, arm);
+  walkerArms.push(arm);
+  const leg = new THREE.Group(); leg.position.set(side * 0.2, 0.85, 0); walker.add(leg);
+  tubeBetween([0, 0, 0], [0, -0.72, 0], 0.11, mat(0x31445c, 0.85), leg);
+  box(0.22, 0.14, 0.38, mat(0xf4f4f4, 0.8), 0, -0.78, 0.12, leg);
+  walkerLegs.push(leg);
+}
+walker.visible = false;
+playerGroup.userData = { wheels, legs, handlebar, crank, bike: bikeGroup, rider, walker, walkerLegs, walkerArms };
 const boat = new THREE.Group(); scene.add(boat);
 const hullMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.35, metalness: 0.2 });
 box(3.1, 0.85, 6.2, hullMat, 0, 0.35, 0, boat);
@@ -812,6 +839,50 @@ function groundHeight(x, z) {
 function distanceToDock() {
   const d = L.dockFor(islands[state.current]).dock;
   return Math.hypot(player.x - d.x, player.z - d.z);
+}
+function heightOnIsland(island, x, z) {
+  return L.heightAt(island, x - island.center.x, z - island.center.z);
+}
+function findDismountSpot(x, z, heading, island) {
+  const rightX = Math.cos(heading), rightZ = -Math.sin(heading);
+  const backX = -Math.sin(heading), backZ = -Math.cos(heading);
+  const candidates = [
+    [rightX * 1.5, rightZ * 1.5], [-rightX * 1.5, -rightZ * 1.5],
+    [backX * 1.8, backZ * 1.8], [-backX * 1.8, -backZ * 1.8],
+  ];
+  for (const [dx, dz] of candidates) {
+    const resolved = L.resolveCircle(x + dx, z + dz, 0.48, island.obstacles);
+    if (heightOnIsland(island, resolved.x, resolved.z) >= 0.12 && Math.hypot(resolved.x - x, resolved.z - z) > 0.8) {
+      return resolved;
+    }
+  }
+  return null;
+}
+function distanceToParkedBike() {
+  if (!state.parkedBike || state.parkedBike.island !== state.current) return Infinity;
+  return Math.hypot(player.x - state.parkedBike.x, player.z - state.parkedBike.z);
+}
+function syncPlayerVisuals() {
+  const h = groundHeight(player.x, player.z);
+  playerGroup.position.set(player.x, h + state.jumpY, player.z);
+  playerGroup.rotation.y = player.heading;
+  rider.visible = state.riding;
+  walker.visible = !state.riding;
+  if (state.riding) {
+    const frontH = groundHeight(player.x + Math.sin(player.heading) * 1.2, player.z + Math.cos(player.heading) * 1.2);
+    const backH = groundHeight(player.x - Math.sin(player.heading) * 1.2, player.z - Math.cos(player.heading) * 1.2);
+    playerGroup.rotation.x = -Math.atan2(frontH - backH, 2.4) * 0.7;
+    playerGroup.rotation.z = player.lean;
+    bikeGroup.position.set(playerGroup.position.x, playerGroup.position.y, playerGroup.position.z);
+    bikeGroup.rotation.set(playerGroup.rotation.x, playerGroup.rotation.y, playerGroup.rotation.z);
+  } else {
+    playerGroup.rotation.x = 0; playerGroup.rotation.z = 0;
+    if (state.parkedBike && state.parkedBike.island === state.current) {
+      const p = state.parkedBike;
+      bikeGroup.position.set(p.x, heightOnIsland(islands[p.island], p.x, p.z), p.z);
+      bikeGroup.rotation.set(0, p.heading, 0);
+    }
+  }
 }
 function toast(text, seconds = 3) {
   const el = $('toast'); el.textContent = text; el.style.display = 'block'; state.toastTimer = seconds;
@@ -879,14 +950,41 @@ function updateParticles(dt) {
 }
 function resetPlayer(index = state.current) {
   state.current = index;
+  state.riding = true; state.parkedBike = null;
   const d = L.dockFor(islands[index]);
   player.x = d.spawn.x; player.z = d.spawn.z; player.heading = d.spawn.heading; player.speed = 0;
   player.slope = 1; player.lean = 0; player.onTrack = false; player.trackProgress = 0; player.trackLast = null; player.offTrack = 0;
   state.jumpY = 0; state.jumpVy = 0; state.pumping = false;
   playerGroup.visible = true; bikeGroup.visible = true;
-  playerGroup.position.set(player.x, groundHeight(player.x, player.z), player.z);
   playerGroup.rotation.set(0, player.heading, 0);
+  syncPlayerVisuals();
   const b = d.boat; boat.position.set(b.x, 0.35, b.z); boat.rotation.y = Math.PI;
+}
+function dismountBike() {
+  if (!state.running || state.menuOpen || state.travel || !state.riding || state.jumpY > 0) return false;
+  const island = islands[state.current];
+  const spot = findDismountSpot(player.x, player.z, player.heading, island);
+  if (!spot) { toast('Hier ist kein Platz zum Absteigen. Fahr ein bisschen weiter.'); return false; }
+  state.parkedBike = { x: player.x, z: player.z, heading: player.heading, island: state.current };
+  state.riding = false;
+  player.x = spot.x; player.z = spot.z; player.speed = 0; player.slope = 1; player.lean = 0;
+  player.onTrack = false; player.trackProgress = 0; player.trackLast = null; player.offTrack = 0;
+  state.jumpY = 0; state.jumpVy = 0; state.pumping = false;
+  syncPlayerVisuals(); sound('click');
+  toast('Abgestiegen! Das Velo bleibt hier. Drücke in Velo-Nähe F oder 🚲 zum Aufsteigen.', 4);
+  updateHud(); return true;
+}
+function mountBike() {
+  if (!state.running || state.menuOpen || state.travel || state.riding || state.jumpY > 0 || !state.parkedBike) return false;
+  if (distanceToParkedBike() > 3.2) { toast('Geh zuerst zu deinem abgestellten Velo 🚲'); return false; }
+  const parked = state.parkedBike;
+  player.x = parked.x; player.z = parked.z; player.heading = parked.heading; player.speed = 0;
+  player.slope = 1; player.lean = 0; state.riding = true; state.parkedBike = null;
+  syncPlayerVisuals(); sound('click'); toast('Wieder aufs Velo – los geht’s! 🚲', 2.5);
+  updateHud(); return true;
+}
+function toggleDismount() {
+  return state.riding ? dismountBike() : mountBike();
 }
 function startGame() {
   if (state.running) return;
@@ -908,6 +1006,7 @@ function updateIslandButtons() {
 }
 function openIslandMenu() {
   if (!state.running || state.travel) return false;
+  if (!state.riding) { toast('Steige zuerst auf dein Velo, dann kannst du mit dem Boot fahren 🚲'); return false; }
   if (distanceToDock() > 9) { toast('Fahre zuerst zum Dock – dort liegt das Boot 🚤'); return false; }
   state.menuOpen = true; updateIslandButtons(); $('islandMenu').classList.remove('hidden'); sound('click'); return true;
 }
@@ -920,12 +1019,13 @@ function tryBoat() {
 }
 function startTravel(to) {
   if (!state.running || state.travel || to === state.current || to < 0 || to >= islands.length) return false;
+  if (!state.riding) { toast('Steige zuerst auf dein Velo, dann kannst du mit dem Boot fahren 🚲'); return false; }
   if (distanceToDock() > 9) { toast('Das Boot startet nur vom Dock aus 🚤'); return false; }
   closeIslandMenu();
   const route = L.travelRoute(state.current, to);
   state.travel = { from: state.current, to, t: 0, duration: L.travelDuration(state.current, to),
                    route, wake: 0 };
-  player.speed = 0; playerGroup.visible = false; sound('horn');
+  player.speed = 0; playerGroup.visible = false; bikeGroup.visible = false; sound('horn');
   toast('🚤 Gute Fahrt nach ' + islands[to].name + '!', 2.5);
   updateHud(); return true;
 }
@@ -961,18 +1061,31 @@ function updatePlayer(dt, t) {
   const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const direction = player.speed < -0.1 ? -1 : 1;
   const steerStrength = L.clamp(Math.abs(player.speed) / 4, 0, 1);
-  player.heading += turn * dt * 2.25 * steerStrength * direction;
-  player.lean += ((-turn * L.clamp(player.speed / 16, -1, 1) * 0.22) - player.lean) * Math.min(1, dt * 8);
+  if (state.riding) {
+    player.heading += turn * dt * 2.25 * steerStrength * direction;
+    player.lean += ((-turn * L.clamp(player.speed / 16, -1, 1) * 0.22) - player.lean) * Math.min(1, dt * 8);
+  } else {
+    player.heading += turn * dt * 3.2 * direction;
+    player.lean = 0;
+  }
   const aheadX = player.x + Math.sin(player.heading) * 1.8;
   const aheadZ = player.z + Math.cos(player.heading) * 1.8;
   const aheadH = groundHeight(aheadX, aheadZ);
-  player.slope = L.slopeMultiplier(oldH, aheadH, 1.8);
-  const maxSpeed = 16 * player.slope + (player.onTrack ? 4 : 0);
-  if (input.up) player.speed += 10 * dt * player.slope;
-  else if (input.down) player.speed -= 13 * dt;
-  else player.speed *= Math.max(0, 1 - dt * 1.5);
-  player.speed += (oldH - aheadH) * 0.85 * dt;
-  player.speed = L.clamp(player.speed, -4, maxSpeed);
+  if (state.riding) {
+    player.slope = L.slopeMultiplier(oldH, aheadH, 1.8);
+    const maxSpeed = 16 * player.slope + (player.onTrack ? 4 : 0);
+    if (input.up) player.speed += 10 * dt * player.slope;
+    else if (input.down) player.speed -= 13 * dt;
+    else player.speed *= Math.max(0, 1 - dt * 1.5);
+    player.speed += (oldH - aheadH) * 0.85 * dt;
+    player.speed = L.clamp(player.speed, -4, maxSpeed);
+  } else {
+    player.slope = 1;
+    if (input.up) player.speed += 8 * dt;
+    else if (input.down) player.speed -= 10 * dt;
+    else player.speed *= Math.max(0, 1 - dt * 2.2);
+    player.speed = L.clamp(player.speed, -2.5, 5);
+  }
   let nx = player.x + Math.sin(player.heading) * player.speed * dt;
   let nz = player.z + Math.cos(player.heading) * player.speed * dt;
   const nextH = groundHeight(nx, nz);
@@ -989,18 +1102,18 @@ function updatePlayer(dt, t) {
   state.jumpY = jump.y; state.jumpVy = jump.vy;
   if (jump.landed && state.jumpVy === 0 && state.jumpY === 0 && t % 1 < dt) sound('click');
   const h = groundHeight(player.x, player.z);
-  playerGroup.position.set(player.x, h + state.jumpY, player.z);
-  playerGroup.rotation.y = player.heading;
-  const frontH = groundHeight(player.x + Math.sin(player.heading) * 1.2, player.z + Math.cos(player.heading) * 1.2);
-  const backH = groundHeight(player.x - Math.sin(player.heading) * 1.2, player.z - Math.cos(player.heading) * 1.2);
-  playerGroup.rotation.x = -Math.atan2(frontH - backH, 2.4) * 0.7;
-  playerGroup.rotation.z = player.lean;
-  for (const wheel of wheels) wheel.rotation.x -= player.speed * dt / 0.46;
-  crank.rotation.x -= player.speed * dt * 1.8;
-  handlebar.rotation.y = turn * 0.32;
-  legs.forEach((leg, i) => { leg.rotation.x = Math.sin(t * 8 + i * Math.PI) * L.clamp(Math.abs(player.speed) / 12, 0, 1) * 0.45; });
+  syncPlayerVisuals();
+  if (state.riding) {
+    for (const wheel of wheels) wheel.rotation.x -= player.speed * dt / 0.46;
+    crank.rotation.x -= player.speed * dt * 1.8;
+    handlebar.rotation.y = turn * 0.32;
+    legs.forEach((leg, i) => { leg.rotation.x = Math.sin(t * 8 + i * Math.PI) * L.clamp(Math.abs(player.speed) / 12, 0, 1) * 0.45; });
+  } else {
+    walkerLegs.forEach((leg, i) => { leg.rotation.x = Math.sin(t * 10 + i * Math.PI) * L.clamp(Math.abs(player.speed) / 5, 0, 1) * 0.65; });
+    walkerArms.forEach((arm, i) => { arm.rotation.x = -Math.sin(t * 10 + i * Math.PI) * L.clamp(Math.abs(player.speed) / 5, 0, 1) * 0.45; });
+  }
   state.pumping = false;
-  if (island.kind === 'pump') {
+  if (island.kind === 'pump' && state.riding) {
     const near = L.nearestTrack(player.x - island.center.x, player.z - island.center.z);
     player.onTrack = near.distance < L.TRACK.width * 0.62;
     if (player.onTrack) {
@@ -1029,7 +1142,8 @@ function updatePlayer(dt, t) {
   }
   if (island.kind === 'mountain' && h > 18 && !state.summit) {
     state.summit = true; addScore(150); sound('summit'); spawnConfetti(player.x, h, player.z, 40);
-    toast('⛰️ Gipfel erreicht! Du bist ein Berg-Velo-Profi! +150 Punkte', 4);
+    const summitText = state.riding ? 'Du bist ein Berg-Velo-Profi!' : 'Du bist ein Berg-Entdecker!';
+    toast('⛰️ Gipfel erreicht! ' + summitText + ' +150 Punkte', 4);
   }
   if (island.kind === 'palm') {
     for (const shell of island.shells) {
@@ -1092,6 +1206,9 @@ function updateHud() {
   $('score').textContent = state.score; $('highscore').textContent = state.highscore;
   $('laps').textContent = state.laps; $('visited').textContent = Object.keys(state.visited).length + '/3';
   $('shells').textContent = state.shells; $('speed').textContent = Math.round(Math.abs(player.speed) * 3.6);
+  $('modeIcon').textContent = state.riding ? '🚲' : '🚶';
+  $('dismountBtn').textContent = state.riding ? '🚶' : '🚲';
+  $('dismountBtn').title = state.riding ? 'Absteigen (F)' : 'Aufsteigen (F), nur in Velo-Nähe';
   const island = islands[state.current];
   $('location').textContent = state.travel ? '🚤 Unterwegs nach ' + islands[state.travel.to].name : island.icon + ' ' + island.name;
   let objective = '';
@@ -1100,7 +1217,11 @@ function updateHud() {
   else if (island.kind === 'mountain') objective = state.summit ? '⛰️ Gipfel geschafft! Fahre noch eine Runde.' : 'Folge dem Erdweg bis zur roten Gipfel-Fahne!';
   else objective = '🌴 Sammle die sechs leuchtenden Muscheln am Strand!';
   $('objective').textContent = objective;
-  $('hint').textContent = state.travel ? '🚤 Bootfahrt läuft …' : distanceToDock() <= 9 ? '🚤 E / Boot-Taste: Insel auswählen' : 'WASD / Pfeiltasten · Leertaste = Sprung · R = Dock';
+  if (state.travel) $('hint').textContent = '🚤 Bootfahrt läuft …';
+  else if (!state.riding && distanceToParkedBike() <= 3.2) $('hint').textContent = '🚲 F / Velo-Taste: wieder aufsteigen';
+  else if (!state.riding) $('hint').textContent = '🚶 Zu Fuß · Geh zum Velo und drücke F zum Aufsteigen';
+  else if (distanceToDock() <= 9) $('hint').textContent = '🚤 E = Boot · F = absteigen';
+  else $('hint').textContent = 'WASD / Pfeiltasten · Leertaste = Sprung · F = absteigen · R = Dock';
 }
 function update(dt, t) {
   state.time = t;
@@ -1124,6 +1245,7 @@ L.ISLANDS.forEach((def, i) => {
 });
 $('startBtn').addEventListener('click', startGame);
 $('boatBtn').addEventListener('click', tryBoat);
+$('dismountBtn').addEventListener('click', toggleDismount);
 $('jumpBtn').addEventListener('click', tryJump);
 $('resetBtn').addEventListener('click', () => { if (state.running && !state.travel) { closeIslandMenu(); resetPlayer(); toast('Zurück am Dock ↺', 1.5); } });
 $('menuClose').addEventListener('click', closeIslandMenu);
@@ -1138,6 +1260,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
   if (e.repeat) return;
   if (e.code === 'Space') tryJump();
+  if (e.code === 'KeyF') toggleDismount();
   if (e.code === 'KeyE') tryBoat();
   if (e.code === 'KeyR' && state.running && !state.travel) { closeIslandMenu(); resetPlayer(); toast('Zurück am Dock ↺', 1.5); }
   if (e.code === 'Escape' && state.menuOpen) closeIslandMenu();
