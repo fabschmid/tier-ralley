@@ -27,3 +27,9 @@ Einfach `index.html` in einem modernen Browser öffnen (Chrome, Firefox, Safari,
 
 - Eine einzige HTML-Datei mit eingebettetem CSS und JavaScript, keine Abhängigkeiten.
 - Canvas-2D-Grafik, WebAudio-Sounds, Steuerung per Tastatur und Touch.
+
+## Weitere Spiele
+
+- 🍕 **Pizza-Lieferdienst** (`pizza-lieferdienst/`): Pseudo-3D-Fahrspiel durch die Stadt –
+  Pizzen ausliefern und Trinkgeld sammeln. Nach dem Merge spielbar unter
+  <https://fabschmid.github.io/tier-ralley/pizza-lieferdienst/>
