@@ -20,7 +20,7 @@ CDN geladen) – oder auf GitHub Pages:
 | Hochheben / Hinstellen | F | ✋ |
 | Sanft werfen | Q | 🤾 |
 | Reiten / Absteigen | R | 🏇 |
-| Tür: rein / raus | T | 🚪 |
+| Tür rein/raus & Zauntor auf/zu | T | 🚪 |
 | Ein Tier rufen (Folgen an/aus/wechseln) | C | 🐾 |
 | Mais ernten | H | 🌾 |
 | Tier füttern | G | 🌽 |
@@ -50,8 +50,10 @@ CDN geladen) – oder auf GitHub Pages:
   Begleiter nach Hause. In Innenräumen wartet er draußen.
 - **Sichtbare Türen** 🚪: In Bauernhaus und Scheune gibt es jetzt eine
   richtige Tür mit Rahmen, Klinke und „RAUS"-Schild über der Tür.
-- **Zauntore**: Alle Weiden und der Hofeingang haben sichtbare, geöffnete
-  Holztore mit Torpfosten.
+- **Schaltbare Zauntore** ⛓️: Alle Weiden und der Hofeingang haben sichtbare
+  Holztore mit Torpfosten. Mit T/🚪 in Tor-Nähe auf- und zumachen – auch im
+  Sattel. Geschlossen blockiert das Tor, geöffnet ist der Durchgang frei;
+  die Tore schwingen animiert auf und zu.
 - **26 Tiere** (6 neue: 2 Hühner, 1 Ente, 1 Hase, 1 Schwein, 1 Schaf).
 - **Beinanimation**: Pferd und Esel (und alle Vierbeiner) bewegen beim
   Reiten, Folgen und Laufen die Beine im diagonalen Gang.
