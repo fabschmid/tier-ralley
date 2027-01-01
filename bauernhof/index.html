@@ -118,7 +118,8 @@
   ✋ <b>Kleine Tiere hochheben</b> und 🤾 <b>sanft werfen</b> – sie landen weich im Heu und hüpfen weiter.<br>
   🏇 <b>Auf Pferd oder Esel reiten</b> und über den Hof galoppieren!<br>
   🚪 <b>Ins Bauernhaus und in die Scheune hineingehen</b> und 🐾 <b>ein Tier rufen</b>, das dir folgt – immer eins nach dem anderen!<br>
-  🌾 <b>Mais ernten</b> und 🌽 <b>die Tiere füttern</b> · 💺 <b>auf dem Stuhl sitzen</b> oder <b>im Bett schlafen</b> · 🦘 <b>beim Reiten springen</b> (auch über Zäune)!</p>
+  🌾 <b>Mais ernten</b> und 🌽 <b>die Tiere füttern</b> · 💺 <b>auf dem Stuhl sitzen</b> oder <b>im Bett schlafen</b> · 🦘 <b>beim Reiten springen</b> (auch über Zäune)!<br>
+  🦘 <b>Auch zu Fuß springen</b> · 👩‍🌾 <b>Hof-Helfer schenken dir Maiskolben</b> · 🪨 <b>Stein- und Erdwege</b>, roter Offenstall und rote Zäune!</p>
   <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten · <b>🚪</b> Tür/Zauntor · <b>🐾</b> Tier rufen<br>
   Am Computer: WASD/Pfeiltasten, <b>E</b> = streicheln, <b>F</b> = hochheben, <b>Q</b> = werfen, <b>R</b> = reiten, <b>T</b> = Tür, <b>C</b> = Tier rufen, <b>H</b> = ernten, <b>G</b> = füttern, <b>B</b> = Sitz/Bett, <b>Leertaste</b> = Sprung.</p>
   <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
@@ -367,6 +368,41 @@ silo.position.set(62, 7, 65);
 silo.castShadow = true;
 scene.add(silo);
 addCollision(62, 65, 7, 7);
+// Scheune verfeinern: weiße Eckbretter, Fenster, Heuluke, Wetterfahne
+const trimMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.8 });
+[[34, 57], [56, 57], [34, 73], [56, 73]].forEach(([x, z]) => box(0.5, 9, 0.5, trimMat, x, 4.5, z));
+[[38, 5], [52, 5]].forEach(([x, y]) => {
+  box(2.2, 2, 0.15, trimMat, x, y, 56.9);
+  box(1.6, 1.4, 0.1, new THREE.MeshStandardMaterial({ color: 0x3d5a80, roughness: 0.3 }), x, y, 56.82);
+});
+box(3, 2.5, 0.15, trimMat, 45, 7.5, 56.9);
+box(2.4, 1.9, 0.1, new THREE.MeshStandardMaterial({ color: 0x7b3f00, roughness: 0.9 }), 45, 7.5, 56.82);
+const vanePole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2, 6), trimMat);
+vanePole.position.set(45, 16.5, 65);
+scene.add(vanePole);
+box(1.2, 0.08, 0.08, trimMat, 45, 17.3, 65);
+box(0.08, 0.08, 0.8, trimMat, 45, 17.1, 65);
+// Roter Offenstall für die Pferde
+const stableGroup = new THREE.Group();
+const stableWood = new THREE.MeshStandardMaterial({ map: woodTexture('#8b5a2b'), roughness: 0.9 });
+const stableRoofMat = new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.85 });
+box(20, 0.1, 10, new THREE.MeshStandardMaterial({ color: 0xc2a476, roughness: 1 }), -60, 0.05, 62, stableGroup);
+box(20, 3, 0.3, stableWood, -60, 1.5, 67, stableGroup);
+box(0.3, 3, 10, stableWood, -70, 1.5, 62, stableGroup);
+box(0.3, 3, 10, stableWood, -50, 1.5, 62, stableGroup);
+[-70, -60, -50].forEach((x) => box(0.3, 3.2, 0.3, stableWood, x, 1.6, 57, stableGroup));
+const stableRoof = box(22, 0.3, 12, stableRoofMat, -60, 3.5, 62, stableGroup);
+stableRoof.rotation.z = 0.06;
+box(0.15, 1.2, 8, stableWood, -63, 0.6, 61, stableGroup);
+box(0.15, 1.2, 8, stableWood, -57, 0.6, 61, stableGroup);
+scene.add(stableGroup);
+addCollision(-60, 67, 20, 0.3);
+addCollision(-70, 62, 0.3, 10);
+addCollision(-50, 62, 0.3, 10);
+addCollision(-63, 61, 0.15, 8, true);
+addCollision(-57, 61, 0.15, 8, true);
+hayBale(-65, 64);
+hayBale(-55, 64);
 
 // Hofeinfahrt (Sandweg)
 const pathMat = new THREE.MeshStandardMaterial({ color: 0xc2a476, roughness: 1 });
@@ -376,13 +412,72 @@ path.position.set(0, 0.02, 20);
 path.receiveShadow = true;
 scene.add(path);
 
+// Stein- und Erdwege
+function stoneTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8f8f8f'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = Math.random() < 0.5 ? '#b5b5b5' : '#a3a3a3';
+    const x = Math.random() * 256, y = Math.random() * 256, w = 18 + Math.random() * 22, h = 12 + Math.random() * 16;
+    g.beginPath();
+    g.ellipse(x, y, w / 2, h / 2, Math.random(), 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function dirtTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b08a5a'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(140,100,60,0.6)' : 'rgba(210,180,130,0.6)';
+    g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTexture(), roughness: 0.95 });
+const dirtMat = new THREE.MeshStandardMaterial({ map: dirtTexture(), roughness: 1 });
+const paths = [];
+function addPath(x1, z1, x2, z2, w, material) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  const m = box(w, 0.06, len, material, (x1 + x2) / 2, 0.04, (z1 + z2) / 2);
+  m.rotation.y = Math.atan2(dx, dz);
+  m.castShadow = false;
+  paths.push(m);
+  return m;
+}
+addPath(0, 30, -25, 58, 6, dirtMat);      // Hof -> Feld (Erdweg)
+addPath(0, 20, 45, 55, 6, dirtMat);       // Hof -> Scheune (Erdweg)
+addPath(0, 15, -45, -41.5, 4, stoneMat);  // Hof -> Bauernhaus (Steinweg)
+addPath(0, 15, -20, 27.5, 3.5, stoneMat); // Hof -> Pferdeweide
+addPath(0, 15, 20, 27.5, 3.5, stoneMat);  // Hof -> Kuhweide
+addPath(0, 15, 20, -42.5, 3.5, stoneMat); // Hof -> Schafweide
+addPath(-20, 27.5, -60, 57, 3.5, stoneMat); // Weide -> Offenstall
+const plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 32), stoneMat);
+plaza.rotation.x = -Math.PI / 2;
+plaza.position.set(0, 0.05, 15);
+plaza.receiveShadow = true;
+scene.add(plaza);
+
 // Zäune mit Tor
 const gates = [];
 function fenceLine(x1, z1, x2, z2, gate) {
   const dx = x2 - x1, dz = z2 - z1;
   const len = Math.hypot(dx, dz);
   const nx = dx / len, nz = dz / len;
-  const postMat = new THREE.MeshStandardMaterial({ map: woodTexture('#a9746e'), roughness: 1 });
+  const postMat = new THREE.MeshStandardMaterial({ map: woodTexture('#b03a2e'), roughness: 1 });
   const segments = gate ? [[0, len / 2 - 2.5], [len / 2 + 2.5, len]] : [[0, len]];
   for (const [a, b] of segments) {
     const segLen = b - a;
@@ -708,6 +803,39 @@ addAnimal('chicken', 4, 26, yardBounds);
 addAnimal('rabbit', -10, -14, { minX: -20, maxX: -5, minZ: -38, maxZ: -22 });
 addAnimal('duck', -42, -18, { minX: -55, maxX: -35, minZ: -30, maxZ: -10 });
 
+// ---------- Hof-Helfer ----------
+function buildHelper(shirtColor, hatColor) {
+  const g = new THREE.Group();
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.8, 0.4), mat(0x3e2723, 0.9));
+  legs.position.y = 0.4; legs.castShadow = true;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.75, 0.45), mat(shirtColor, 0.9));
+  torso.position.y = 1.15; torso.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mat(0xf1c27d, 0.7));
+  head.position.y = 1.75; head.castShadow = true;
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 12), mat(hatColor, 0.9));
+  hat.position.y = 1.95;
+  const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.2, 12), mat(hatColor, 0.9));
+  hatTop.position.y = 2.05;
+  const armPivot = new THREE.Group();
+  armPivot.position.set(0.35, 1.4, 0.1);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), mat(shirtColor, 0.9));
+  arm.position.y = -0.3;
+  const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), mat(0x8b4513, 0.9));
+  tool.position.set(0, -0.9, 0.35);
+  tool.rotation.x = 0.5;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.25), mat(0x9e9e9e, 0.4));
+  blade.position.set(0, -1.6, 0.75);
+  armPivot.add(arm, tool, blade);
+  g.add(legs, torso, head, hat, hatTop, armPivot);
+  g.userData.armPivot = armPivot;
+  return g;
+}
+const helpers = [
+  { name: 'Bäuerin Anna', group: buildHelper(0x7cb342, 0xf4d03f), route: [[-32, 60], [-32, 78], [-22, 78], [-22, 60]], wp: 1, speed: 0.9 },
+  { name: 'Bauer Ben', group: buildHelper(0x5dade2, 0xf4d03f), route: [[-12, 62], [-12, 80], [-2, 80], [-2, 62]], wp: 1, speed: 0.8 },
+];
+helpers.forEach((h) => { h.group.position.set(h.route[0][0], 0, h.route[0][1]); scene.add(h.group); });
+
 // ---------- Innenräume: Bauernhaus & Scheune begehbar ----------
 const CHAIR = { x: 496.6, z: 499 };
 const BED = { x: 503.5, z: 498 };
@@ -883,7 +1011,7 @@ const state = {
   running: false, score: 0, highscore: 0,
   collected: {}, petProgress: 0, ridePoints: 0,
   area: 'outside', follower: null, returnPos: null,
-  corn: 0, pose: 'stand', poseReturn: null, zzzTimer: 0, jumpY: 0, jumpVy: 0,
+  corn: 0, pose: 'stand', poseReturn: null, zzzTimer: 0, jumpY: 0, jumpVy: 0, helperTimer: 6,
 };
 try { state.highscore = parseInt(localStorage.getItem('bauernhof-highscore')) || 0; } catch (e) { state.highscore = 0; }
 const input = { up: false, down: false, left: false, right: false, pet: false };
@@ -946,6 +1074,8 @@ function updateHud() {
   else if (door === 'house') hint = '🚪 T = ins Bauernhaus';
   else if (door === 'barn') hint = '🚪 T = in die Scheune';
   if (state.follower) hint = (hint ? hint + ' · ' : '') + '🐾 ' + L.SPECIES[state.follower.species].name + ' folgt dir (C = nach Hause)';
+  const helperNear = state.area === 'outside' ? helpers.find((h) => Math.hypot(h.group.position.x - player.x, h.group.position.z - player.z) < 4.5) : null;
+  if (helperNear) hint = (hint ? hint + ' · ' : '') + '🌽 ' + helperNear.name + ' gibt dir gleich Mais!';
   if (hint) { elHintText.textContent = hint; elHint.style.display = 'block'; }
   else elHint.style.display = 'none';
   if (state.petProgress > 0.02) {
@@ -1150,9 +1280,8 @@ function tryJump() {
   if (!state.running) return;
   ensureAudio();
   if (state.pose !== 'stand') { standUp(); return; }
-  if (!player.riding) { toast('Springen kannst du nur beim Reiten! 🏇'); return; }
   if (state.jumpY > 0) return;
-  state.jumpVy = player.riding.species === 'horse' ? 7.5 : 6;
+  state.jumpVy = player.riding ? (player.riding.species === 'horse' ? 7.5 : 6) : 6.5;
   tone(300, 600, 0.15, 'triangle', 0.08);
 }
 
@@ -1319,7 +1448,12 @@ function update(dt, time) {
     if (state.zzzTimer <= 0) { state.zzzTimer = 0.9; spawnZzz(player.x, 1.5, player.z); }
   } else {
     playerGroup.rotation.x = 0;
-    playerGroup.position.set(player.x, Math.abs(Math.sin(time * 8)) * Math.min(0.08, Math.abs(player.speed) * 0.02), player.z);
+    if (state.jumpY > 0 || state.jumpVy > 0) {
+      const res = L.stepJump(state.jumpY, state.jumpVy, dt);
+      state.jumpY = res.y; state.jumpVy = res.vy;
+      if (res.landed) { state.jumpY = 0; state.jumpVy = 0; tone(180, 120, 0.1, 'triangle', 0.06); }
+    }
+    playerGroup.position.set(player.x, state.jumpY + Math.abs(Math.sin(time * 8)) * Math.min(0.08, Math.abs(player.speed) * 0.02), player.z);
     playerGroup.rotation.y = player.heading;
   }
 
@@ -1411,6 +1545,33 @@ function update(dt, time) {
     if (c.position.x > 220) c.position.x = -220;
   }
 
+  state.helperTimer -= dt;
+  for (const h of helpers) {
+    const wp = h.route[h.wp];
+    const dx = wp[0] - h.group.position.x, dz = wp[1] - h.group.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.6) { h.wp = (h.wp + 1) % h.route.length; }
+    else {
+      const step = Math.min(d, h.speed * dt);
+      h.group.position.x += (dx / d) * step;
+      h.group.position.z += (dz / d) * step;
+      h.group.rotation.y = Math.atan2(dx, dz);
+    }
+    h.group.userData.armPivot.rotation.x = Math.sin(time * 3 + h.wp) * 0.45 - 0.2;
+    h.group.position.y = Math.abs(Math.sin(time * 5)) * 0.05;
+  }
+  if (state.helperTimer <= 0) {
+    state.helperTimer = 6;
+    if (state.corn < 10 && state.area === 'outside') {
+      const h = helpers.find((hh) => Math.hypot(hh.group.position.x - player.x, hh.group.position.z - player.z) < 4.5);
+      if (h) {
+        state.corn++;
+        spawnHearts(h.group.position.x, 2, h.group.position.z, 4);
+        tone(700, 950, 0.2, 'sine', 0.1);
+        toast('🌽 ' + h.name + ' gibt dir einen Maiskolben!');
+      }
+    }
+  }
   for (const p of cornPlants) {
     if (!p.ready) {
       p.regrow -= dt;

@@ -25,7 +25,7 @@ CDN geladen) – oder auf GitHub Pages:
 | Mais ernten | H | 🌾 |
 | Tier füttern | G | 🌽 |
 | Sitzen / Schlafen / Aufstehen | B | 💺 |
-| Springen (nur beim Reiten) | Leertaste | 🦘 |
+| Springen (zu Fuß & beim Reiten) | Leertaste | 🦘 |
 
 ## Spielidee
 
@@ -66,6 +66,14 @@ CDN geladen) – oder auf GitHub Pages:
 - **Sitzen & Schlafen** 💺: Im Bauernhaus ans Bett oder den Stuhl gehen und
   B/💺 drücken – sitzen, im Bett liegen mit 💤 und abdunkelndem Bildschirm.
   Aufwachen mit B/💺 oder einer Richtungstaste.
+- **Hof-Helfer** 👩‍🌾: Bäuerin Anna und Bauer Ben arbeiten mit Hacke auf dem
+  Maisfeld. Wer in ihrer Nähe ist, bekommt alle paar Sekunden einen
+  Maiskolben geschenkt (max. 10 auf Vorrat).
+- **Schönere Welt** 🪨: Steinwege mit Steintextur und Steinplatz auf dem Hof,
+  Erdwege zu Feld und Scheune, roter Offenstall mit Boxen und Heu,
+  verschönerte Scheune (weiße Eckbretter, Fenster, Heuluke, Wetterfahne)
+  und rote Zäune/Tore.
+- **Springen zu Fuß** 🦘: Leertaste/🦘 funktioniert jetzt auch ohne Tier.
 - **Ernten & Füttern** 🌾🌽: Am Maisfeld im Norden H/🌾 drücken (+5 Punkte,
   Mais wächst nach 25 s nach), dann mit G/🌽 ein Tier in der Nähe füttern
   (+10 Punkte, Herzen und Freudenhüpfer). Der Mais-Vorrat steht oben im HUD.
