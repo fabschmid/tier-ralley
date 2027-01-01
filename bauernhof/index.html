@@ -48,6 +48,9 @@
   #rideBtn { background: #b39ddb; }
   #liftBtn { background: #a5d6a7; }
   #throwBtn { background: #ffe0b2; }
+  #doorBtn { background: #b0bec5; }
+  #followBtn { background: #fff59d; }
+  #followBtn.on { background: #ffb300; }
 
   .overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
              align-items: center; justify-content: center; text-align: center; padding: 24px;
@@ -92,6 +95,8 @@
     <button class="cbtn" id="rideBtn" title="Reiten / Absteigen">🏇</button>
     <button class="cbtn" id="liftBtn" title="Hochheben / Hinstellen">✋</button>
     <button class="cbtn" id="throwBtn" title="Sanft werfen">🤾</button>
+    <button class="cbtn" id="doorBtn" title="Tür: rein/raus (T)">🚪</button>
+    <button class="cbtn" id="followBtn" title="Alle Tiere rufen (C)">🐾</button>
   </div>
 </div>
 
@@ -100,9 +105,10 @@
   <p>Willkommen auf dem Bauernhof! Hier leben <b>Pferde, Hühner, Kühe, Schweine, Schafe, Ziegen, Esel, Enten, Hasen, Katzen und Hunde</b>.</p>
   <p>💚 <b>Streicheln</b> gibt Punkte – für jede Tierart zum ersten Mal gibt's einen Extra-Bonus!<br>
   ✋ <b>Kleine Tiere hochheben</b> und 🤾 <b>sanft werfen</b> – sie landen weich im Heu und hüpfen weiter.<br>
-  🏇 <b>Auf Pferd oder Esel reiten</b> und über den Hof galoppieren!</p>
-  <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten<br>
-  Am Computer: WASD/Pfeiltasten, <b>E</b> = streicheln, <b>F</b> = hochheben, <b>Q</b> = werfen, <b>R</b> = reiten.</p>
+  🏇 <b>Auf Pferd oder Esel reiten</b> und über den Hof galoppieren!<br>
+  🚪 <b>Ins Bauernhaus und in die Scheune hineingehen</b> und 🐾 <b>alle Tiere rufen</b>, damit sie dir folgen!</p>
+  <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten · <b>🚪</b> Tür · <b>🐾</b> folgen<br>
+  Am Computer: WASD/Pfeiltasten, <b>E</b> = streicheln, <b>F</b> = hochheben, <b>Q</b> = werfen, <b>R</b> = reiten, <b>T</b> = Tür, <b>C</b> = Tiere rufen.</p>
   <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
   <button class="big-btn" id="startBtn" disabled>Auf den Hof! 🚜</button>
 </div>
@@ -149,6 +155,25 @@ window.FarmLogic = (function () {
     while (a < -Math.PI) a += Math.PI * 2;
     return a;
   }
+  // Folgen: Formation hinter dem Spieler
+  function followTarget(px, pz, heading, index) {
+    const row = Math.floor(index / 4);
+    const col = index % 4;
+    const back = 2.5 + row * 1.8;
+    const side = (col - 1.5) * 1.4;
+    return {
+      x: px - Math.sin(heading) * back + Math.cos(heading) * side,
+      z: pz - Math.cos(heading) * back - Math.sin(heading) * side,
+    };
+  }
+  function followStep(pos, target, speed, dt) {
+    const dx = target.x - pos.x, dz = target.z - pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.6) return { moving: false, heading: null, dist: d };
+    const step = Math.min(d, speed * dt);
+    return { moving: true, x: pos.x + (dx / d) * step, z: pos.z + (dz / d) * step,
+             heading: Math.atan2(dx, dz), dist: d };
+  }
   function resolveCollision(x, z, r, boxes) {
     let hit = false;
     for (let i = 0; i < boxes.length; i++) {
@@ -167,7 +192,8 @@ window.FarmLogic = (function () {
     return { x, z, hit };
   }
   return { SPECIES, petPoints, canLift, canRide, inReach, throwVelocity, stepThrown,
-           clampToBounds, wanderTarget, normalizeAngle, resolveCollision };
+           clampToBounds, wanderTarget, normalizeAngle, resolveCollision,
+           followTarget, followStep };
 })();
 </script>
 
@@ -570,7 +596,7 @@ function addAnimal(speciesKey, x, z, bounds) {
   group.rotation.y = rng() * Math.PI * 2;
   scene.add(group);
   const a = {
-    species: speciesKey, group,
+    species: speciesKey, group, idx: animals.length,
     home: { x, z }, bounds,
     state: 'idle', vel: null,
     wander: null, waitTimer: rng() * 3,
@@ -603,6 +629,88 @@ addAnimal('rabbit', 14, -20, { minX: 5, maxX: 20, minZ: -30, maxZ: -12 });
 addAnimal('rabbit', -14, -30, { minX: -20, maxX: -5, minZ: -38, maxZ: -22 });
 addAnimal('cat', -38, -40, { minX: -55, maxX: -30, minZ: -45, maxZ: -30 });
 addAnimal('dog', 0, 0, yardBounds);
+
+// ---------- Innenräume: Bauernhaus & Scheune begehbar ----------
+const HOUSE_DOOR = { x: -45, z: -41.5 };
+const BARN_DOOR = { x: 45, z: 55 };
+function buildInterior(opts) {
+  const g = new THREE.Group();
+  const boxes = [];
+  const wallH = 3.4;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(opts.w, opts.d),
+    new THREE.MeshStandardMaterial({ color: opts.floorColor, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(opts.cx, 0.05, opts.cz);
+  floor.receiveShadow = true;
+  g.add(floor);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(opts.w, opts.d),
+    new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 1 }));
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.set(opts.cx, wallH, opts.cz);
+  g.add(ceil);
+  const wallMat = new THREE.MeshStandardMaterial({ color: opts.wallColor, roughness: 0.95 });
+  const walls = [
+    { x: opts.cx, z: opts.cz - opts.d / 2, w: opts.w, d: 0.3 },
+    { x: opts.cx, z: opts.cz + opts.d / 2, w: opts.w, d: 0.3 },
+    { x: opts.cx - opts.w / 2, z: opts.cz, w: 0.3, d: opts.d },
+    { x: opts.cx + opts.w / 2, z: opts.cz, w: 0.3, d: opts.d },
+  ];
+  for (const w of walls) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, wallH, w.d), wallMat);
+    m.position.set(w.x, wallH / 2, w.z);
+    m.castShadow = true; m.receiveShadow = true;
+    g.add(m);
+    boxes.push({ minX: w.x - w.w / 2, maxX: w.x + w.w / 2, minZ: w.z - w.d / 2, maxZ: w.z + w.d / 2 });
+  }
+  const light = new THREE.PointLight(0xffe0a8, 40, 30, 2);
+  light.position.set(opts.cx, wallH - 0.4, opts.cz);
+  g.add(light);
+  scene.add(g);
+  return { group: g, boxes, cx: opts.cx, cz: opts.cz, w: opts.w, d: opts.d,
+           door: { x: opts.cx, z: opts.cz + opts.d / 2 - 0.8 },
+           spawn: { x: opts.cx, z: opts.cz + opts.d / 2 - 1.6, heading: Math.PI } };
+}
+const houseInterior = buildInterior({ cx: 500, cz: 500, w: 12, d: 10, wallColor: 0xf5deb3, floorColor: 0x8d6e63 });
+const barnInterior = buildInterior({ cx: 500, cz: -500, w: 16, d: 12, wallColor: 0xb03a2e, floorColor: 0xd9b45b });
+// Möbel im Bauernhaus
+{
+  const cx = 500, cz = 500, g = houseInterior.group;
+  box(2.4, 0.15, 1.4, mat(0x8b4513, 0.8), cx - 2, 1.0, cz - 1, g);
+  [[-1, -0.5], [1, -0.5], [-1, 0.5], [1, 0.5]].forEach(([dx, dz]) =>
+    box(0.12, 1.0, 0.12, mat(0x6d4c41, 0.9), cx - 2 + dx, 0.5, cz - 1 + dz, g));
+  box(0.8, 0.9, 0.8, mat(0x5d4037, 0.9), cx - 3.4, 0.45, cz - 1, g);
+  box(2.2, 0.5, 3.2, mat(0x5dade2, 0.9), cx + 3.5, 0.45, cz - 2, g);
+  box(2.0, 0.15, 3.0, mat(0xffffff, 1), cx + 3.5, 0.75, cz - 2, g);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 2.5),
+    new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 1 }));
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(cx, 0.07, cz + 1.5);
+  g.add(rug);
+  box(1.2, 1.4, 0.8, mat(0x795548, 0.9), cx - 4.5, 0.7, cz + 3, g);
+  box(1.2, 0.9, 0.08, mat(0xf4d03f, 0.8), cx - 2, 2.0, cz - 4.8, g);
+  box(1.2, 0.9, 0.08, mat(0x5dade2, 0.8), cx + 2, 2.0, cz - 4.8, g);
+  houseInterior.boxes.push({ minX: cx + 2.3, maxX: cx + 4.7, minZ: cz - 3.7, maxZ: cz - 0.3 });
+  houseInterior.boxes.push({ minX: cx - 3.3, maxX: cx - 0.7, minZ: cz - 1.8, maxZ: cz - 0.2 });
+}
+// Heu und Boxen in der Scheune
+{
+  const cx = 500, cz = -500, g = barnInterior.group;
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 12), mat(0xd9b45b, 1));
+    b.rotation.z = Math.PI / 2;
+    b.position.set(cx - 5 + i * 2.2, 0.9, cz - 3.5);
+    b.castShadow = true;
+    g.add(b);
+  }
+  barnInterior.boxes.push({ minX: cx - 6.5, maxX: cx + 4.5, minZ: cz - 4.5, maxZ: cz - 2.5 });
+  box(0.2, 1.4, 6, mat(0xa9746e, 1), cx + 2, 0.7, cz + 1, g);
+  box(6, 1.4, 0.2, mat(0xa9746e, 1), cx + 5, 0.7, cz + 4, g);
+  barnInterior.boxes.push({ minX: cx + 1.8, maxX: cx + 2.2, minZ: cz - 2, maxZ: cz + 4 });
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf7dc6f, emissive: 0xf7dc6f, emissiveIntensity: 0.8 }));
+  lantern.position.set(cx, 2.6, cz);
+  g.add(lantern);
+}
 
 // ---------- Spieler ----------
 const player = { x: 0, z: 24, heading: Math.PI, speed: 0, riding: null, holding: null };
@@ -642,6 +750,7 @@ function spawnHearts(x, y, z, count) {
 const state = {
   running: false, score: 0, highscore: 0,
   collected: {}, petProgress: 0, ridePoints: 0,
+  area: 'outside', followMode: false, returnPos: null,
 };
 try { state.highscore = parseInt(localStorage.getItem('bauernhof-highscore')) || 0; } catch (e) { state.highscore = 0; }
 const input = { up: false, down: false, left: false, right: false, pet: false };
@@ -675,6 +784,7 @@ function addScore(points) {
   elHigh.textContent = String(state.highscore);
 }
 function nearestAnimal(maxDist) {
+  if (state.area !== 'outside') return null;
   let best = null, bestD = maxDist * maxDist;
   for (const a of animals) {
     if (a.state !== 'idle') continue;
@@ -696,6 +806,11 @@ function updateHud() {
     if (L.canRide(near.species)) options.push('🏇 reiten');
     hint = sp.emoji + ' ' + sp.name + ': ' + options.join(' · ');
   }
+  const door = nearDoor();
+  if (door === 'exit') hint = '🚪 T = hinausgehen';
+  else if (door === 'house') hint = '🚪 T = ins Bauernhaus';
+  else if (door === 'barn') hint = '🚪 T = in die Scheune';
+  if (state.followMode) hint = (hint ? hint + ' · ' : '') + '🐾 Tiere folgen dir (C = aus)';
   if (hint) { elHintText.textContent = hint; elHint.style.display = 'block'; }
   else elHint.style.display = 'none';
   if (state.petProgress > 0.02) {
@@ -830,6 +945,63 @@ function doPetTick(dt) {
   }
 }
 
+// ---------- Türen & Folgen ----------
+function nearDoor() {
+  if (state.area === 'house') {
+    return L.inReach(Math.hypot(player.x - houseInterior.door.x, player.z - houseInterior.door.z), 2.2) ? 'exit' : null;
+  }
+  if (state.area === 'barn') {
+    return L.inReach(Math.hypot(player.x - barnInterior.door.x, player.z - barnInterior.door.z), 2.2) ? 'exit' : null;
+  }
+  if (L.inReach(Math.hypot(player.x - HOUSE_DOOR.x, player.z - HOUSE_DOOR.z), 3)) return 'house';
+  if (L.inReach(Math.hypot(player.x - BARN_DOOR.x, player.z - BARN_DOOR.z), 3)) return 'barn';
+  return null;
+}
+function tryDoor() {
+  if (!state.running) return;
+  ensureAudio();
+  if (player.riding) { toast('Steig erst ab (🏇), dann kannst du reingehen.'); return; }
+  const d = nearDoor();
+  if (!d) {
+    toast(state.area === 'outside'
+      ? 'Hier ist keine Tür – geh zum Bauernhaus oder zur Scheune.'
+      : 'Geh zur Tür, um hinauszugehen.');
+    return;
+  }
+  if (d === 'exit') {
+    state.area = 'outside';
+    player.x = state.returnPos.x; player.z = state.returnPos.z; player.heading = state.returnPos.heading;
+    player.speed = 0;
+    sndPop();
+    toast('🚪 Wieder draußen auf dem Hof!');
+  } else {
+    const interior = d === 'house' ? houseInterior : barnInterior;
+    state.returnPos = { x: player.x, z: player.z, heading: player.heading };
+    state.area = d;
+    player.x = interior.spawn.x; player.z = interior.spawn.z; player.heading = interior.spawn.heading;
+    player.speed = 0;
+    state.petProgress = 0;
+    sndPop();
+    toast(d === 'house'
+      ? '🚪 Willkommen im Bauernhaus! Tisch, Bett und Bilder zum Entdecken.'
+      : '🚪 Willkommen in der Scheune! Hier duftet es nach frischem Heu.');
+  }
+}
+function toggleFollow() {
+  if (!state.running) return;
+  ensureAudio();
+  state.followMode = !state.followMode;
+  el('followBtn').classList.toggle('on', state.followMode);
+  if (state.followMode) {
+    toast('🐾 Komm, meine Tiere! Alle folgen dir jetzt.');
+    tone(600, 900, 0.2, 'sine', 0.1);
+  } else {
+    toast('🐾 Die Tiere gehen zurück auf ihre Weide.');
+    for (const a of animals) { a.wander = { x: a.home.x, z: a.home.z }; a.waitTimer = 1; }
+    tone(900, 500, 0.2, 'sine', 0.1);
+  }
+}
+
 // ---------- Update ----------
 let clopTimer = 0;
 function update(dt, time) {
@@ -844,16 +1016,18 @@ function update(dt, time) {
   player.heading += steer * (player.riding ? 2.0 : 2.6) * dt * speedFactor * (player.speed < 0 ? -1 : 1);
   player.x += Math.sin(player.heading) * player.speed * dt;
   player.z += Math.cos(player.heading) * player.speed * dt;
-  player.x = Math.max(-WORLD + 2, Math.min(WORLD - 2, player.x));
-  player.z = Math.max(-WORLD + 2, Math.min(WORLD - 2, player.z));
-  const r = L.resolveCollision ? L.resolveCollision(player.x, player.z, 0.8, collisionBoxes) : null;
-  if (r) {
-    if (r.hit) player.speed *= 0.4;
-    player.x = r.x; player.z = r.z;
+  const activeBoxes = state.area === 'house' ? houseInterior.boxes
+    : (state.area === 'barn' ? barnInterior.boxes : collisionBoxes);
+  if (state.area === 'outside') {
+    player.x = Math.max(-WORLD + 2, Math.min(WORLD - 2, player.x));
+    player.z = Math.max(-WORLD + 2, Math.min(WORLD - 2, player.z));
   }
+  const r = L.resolveCollision(player.x, player.z, 0.8, activeBoxes);
+  if (r.hit) player.speed *= 0.4;
+  player.x = r.x; player.z = r.z;
   // Teich nicht betreten
   const pondD = Math.hypot(player.x + 45, player.z + 20);
-  if (pondD < 11.5 && !player.riding) {
+  if (state.area === 'outside' && pondD < 11.5 && !player.riding) {
     const k = 11.5 / Math.max(0.001, pondD);
     player.x = -45 + (player.x + 45) * k;
     player.z = -20 + (player.z + 20) * k;
@@ -900,23 +1074,36 @@ function update(dt, time) {
       continue;
     }
     if (a.state === 'ridden') continue;
-    // Idle: umherlaufen im eigenen Bereich
-    a.waitTimer -= dt;
-    if (a.waitTimer <= 0 && !a.wander) {
-      a.wander = L.wanderTarget(rng, a.bounds);
-      a.waitTimer = 2 + rng() * 4;
-    }
-    if (a.wander) {
-      const dx = a.wander.x - pos.x, dz = a.wander.z - pos.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.4) { a.wander = null; }
-      else {
-        const sp = a.species === 'chicken' || a.species === 'rabbit' ? 1.6 : 0.9;
-        pos.x += (dx / d) * sp * dt;
-        pos.z += (dz / d) * sp * dt;
-        const targetHeading = Math.atan2(dx, dz);
-        a.group.rotation.y += L.normalizeAngle(targetHeading - a.group.rotation.y) * Math.min(1, 4 * dt);
-        a.group.position.y = Math.abs(Math.sin(time * 8 + a.phase)) * 0.06;
+    if (state.followMode && state.area === 'outside') {
+      // Alle Tiere folgen dem Spieler in Formation
+      const target = L.followTarget(player.x, player.z, player.heading, a.idx);
+      const dist = Math.hypot(target.x - pos.x, target.z - pos.z);
+      const speed = Math.min(18, dist > 25 ? 18 : Math.max(2.5, Math.abs(player.speed) + 1.5));
+      const step = L.followStep(pos, target, speed, dt);
+      if (step.moving) {
+        pos.x = step.x; pos.z = step.z;
+        a.group.rotation.y += L.normalizeAngle(step.heading - a.group.rotation.y) * Math.min(1, 6 * dt);
+        a.group.position.y = Math.abs(Math.sin(time * 10 + a.phase)) * 0.08;
+      }
+    } else {
+      // Idle: umherlaufen im eigenen Bereich
+      a.waitTimer -= dt;
+      if (a.waitTimer <= 0 && !a.wander) {
+        a.wander = L.wanderTarget(rng, a.bounds);
+        a.waitTimer = 2 + rng() * 4;
+      }
+      if (a.wander) {
+        const dx = a.wander.x - pos.x, dz = a.wander.z - pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 0.4) { a.wander = null; }
+        else {
+          const sp = a.species === 'chicken' || a.species === 'rabbit' ? 1.6 : 0.9;
+          pos.x += (dx / d) * sp * dt;
+          pos.z += (dz / d) * sp * dt;
+          const targetHeading = Math.atan2(dx, dz);
+          a.group.rotation.y += L.normalizeAngle(targetHeading - a.group.rotation.y) * Math.min(1, 4 * dt);
+          a.group.position.y = Math.abs(Math.sin(time * 8 + a.phase)) * 0.06;
+        }
       }
     }
     // Flügelschlagen bei Vögeln
@@ -943,7 +1130,9 @@ function update(dt, time) {
   doPetTick(dt);
 
   // Kamera
-  const back = player.riding ? 11 : 8, height = player.riding ? 6 : 4.5;
+  const inside = state.area !== 'outside';
+  const back = inside ? 4.5 : (player.riding ? 11 : 8);
+  const height = inside ? 2.8 : (player.riding ? 6 : 4.5);
   const desiredX = player.x - Math.sin(player.heading) * back;
   const desiredZ = player.z - Math.cos(player.heading) * back;
   const k = 1 - Math.exp(-dt * 4);
@@ -983,6 +1172,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'f' || e.key === 'F') tryPickUp();
   if (e.key === 'q' || e.key === 'Q') tryThrow();
   if (e.key === 'r' || e.key === 'R') tryRide();
+  if (e.key === 't' || e.key === 'T') tryDoor();
+  if (e.key === 'c' || e.key === 'C') toggleFollow();
   if (e.key === 'Enter' && !state.running) startGame();
 });
 window.addEventListener('keyup', (e) => {
@@ -1011,6 +1202,8 @@ holdButton('petBtn', () => { input.pet = true; }, () => { input.pet = false; });
 holdButton('liftBtn', tryPickUp);
 holdButton('throwBtn', tryThrow);
 holdButton('rideBtn', tryRide);
+holdButton('doorBtn', tryDoor);
+holdButton('followBtn', toggleFollow);
 el('muteBtn').addEventListener('click', () => {
   muted = !muted;
   if (master) master.gain.value = muted ? 0 : 1;
