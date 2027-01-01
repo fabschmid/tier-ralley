@@ -21,7 +21,7 @@ CDN geladen) – oder auf GitHub Pages:
 | Sanft werfen | Q | 🤾 |
 | Reiten / Absteigen | R | 🏇 |
 | Tür: rein / raus | T | 🚪 |
-| Alle Tiere rufen (Folgen an/aus) | C | 🐾 |
+| Ein Tier rufen (Folgen an/aus/wechseln) | C | 🐾 |
 
 ## Spielidee
 
@@ -40,8 +40,17 @@ CDN geladen) – oder auf GitHub Pages:
   Teppich) bzw. Heubalen und Tierboxen – Wände und Möbel sind solid.
   Mit T/🚪 an der Innentür geht es wieder nach draußen. Im Sattel geht
   das Hineingehen nicht (erst absteigen).
-- **Folgen-Modus** 🐾: mit C/🐾 rufen alle Tiere – sie laufen in Formation
-  hinter dem Spieler her (auch beim Reiten). Nochmal drücken schickt sie
-  zurück auf ihre Weiden. In Innenräumen warten sie draußen.
+- **Ein Tier folgt** 🐾: mit C/🐾 rufst du das Tier in deiner Nähe – genau
+  **eins** folgt dir hinterher (auch beim Reiten). Geh zu einem anderen Tier
+  und drücke wieder C, um zu wechseln; ohne Tier in der Nähe schickst du den
+  Begleiter nach Hause. In Innenräumen wartet er draußen.
+- **Sichtbare Türen** 🚪: In Bauernhaus und Scheune gibt es jetzt eine
+  richtige Tür mit Rahmen, Klinke und „RAUS"-Schild über der Tür.
+- **Zauntore**: Alle Weiden und der Hofeingang haben sichtbare, geöffnete
+  Holztore mit Torpfosten.
+- **26 Tiere** (6 neue: 2 Hühner, 1 Ente, 1 Hase, 1 Schwein, 1 Schaf).
+- **Beinanimation**: Pferd und Esel (und alle Vierbeiner) bewegen beim
+  Reiten, Folgen und Laufen die Beine im diagonalen Gang.
+- **Weiter werfen**: Tiere fliegen jetzt etwas weiter und länger.
 - Kindgerecht: kein Game Over, keine verletzten Tiere, verzeihende
   Steuerung, Highscore wird lokal gespeichert.
