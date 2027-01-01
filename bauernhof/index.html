@@ -119,7 +119,7 @@
   🏇 <b>Auf Pferd oder Esel reiten</b> und über den Hof galoppieren!<br>
   🚪 <b>Ins Bauernhaus und in die Scheune hineingehen</b> und 🐾 <b>ein Tier rufen</b>, das dir folgt – immer eins nach dem anderen!<br>
   🌾 <b>Mais ernten</b> und 🌽 <b>die Tiere füttern</b> · 💺 <b>auf dem Stuhl sitzen</b> oder <b>im Bett schlafen</b> · 🦘 <b>beim Reiten springen</b> (auch über Zäune)!</p>
-  <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten · <b>🚪</b> Tür · <b>🐾</b> Tier rufen<br>
+  <p><b>▲▼◀▶</b> laufen · <b>💚</b> streicheln (halten) · <b>✋</b> hochheben · <b>🤾</b> werfen · <b>🏇</b> reiten · <b>🚪</b> Tür/Zauntor · <b>🐾</b> Tier rufen<br>
   Am Computer: WASD/Pfeiltasten, <b>E</b> = streicheln, <b>F</b> = hochheben, <b>Q</b> = werfen, <b>R</b> = reiten, <b>T</b> = Tür, <b>C</b> = Tier rufen, <b>H</b> = ernten, <b>G</b> = füttern, <b>B</b> = Sitz/Bett, <b>Leertaste</b> = Sprung.</p>
   <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
   <button class="big-btn" id="startBtn" disabled>Auf den Hof! 🚜</button>
@@ -196,6 +196,7 @@ window.FarmLogic = (function () {
     let hit = false;
     for (let i = 0; i < boxes.length; i++) {
       const b = boxes[i];
+      if (b.disabled) continue;
       if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) {
         hit = true;
         const dl = x - (b.minX - r), dr = (b.maxX + r) - x;
@@ -376,6 +377,7 @@ path.receiveShadow = true;
 scene.add(path);
 
 // Zäune mit Tor
+const gates = [];
 function fenceLine(x1, z1, x2, z2, gate) {
   const dx = x2 - x1, dz = z2 - z1;
   const len = Math.hypot(dx, dz);
@@ -425,6 +427,14 @@ function fenceLine(x1, z1, x2, z2, gate) {
     gateGroup.rotation.y = angle + 1.9;
     gateGroup.userData.isGate = true;
     scene.add(gateGroup);
+    const gateBox = {
+      minX: midX - Math.abs(nx) * 2.5 - 0.3, maxX: midX + Math.abs(nx) * 2.5 + 0.3,
+      minZ: midZ - Math.abs(nz) * 2.5 - 0.3, maxZ: midZ + Math.abs(nz) * 2.5 + 0.3,
+      fence: true, disabled: true,
+    };
+    collisionBoxes.push(gateBox);
+    gates.push({ group: gateGroup, x: midX, z: midZ, open: true, box: gateBox,
+                 closedAngle: angle, openAngle: angle + 1.9, target: angle + 1.9 });
   }
 }
 function pasture(minX, maxX, minZ, maxZ, gateSide) {
@@ -931,7 +941,8 @@ function updateHud() {
     hint = sp.emoji + ' ' + sp.name + ': ' + options.join(' · ');
   }
   const door = nearDoor();
-  if (door === 'exit') hint = '🚪 T = hinausgehen';
+  if (door && door.type === 'gate') hint = door.gate.open ? '⛓️ T = Zauntor zumachen' : '🔓 T = Zauntor aufmachen';
+  else if (door === 'exit') hint = '🚪 T = hinausgehen';
   else if (door === 'house') hint = '🚪 T = ins Bauernhaus';
   else if (door === 'barn') hint = '🚪 T = in die Scheune';
   if (state.follower) hint = (hint ? hint + ' · ' : '') + '🐾 ' + L.SPECIES[state.follower.species].name + ' folgt dir (C = nach Hause)';
@@ -1165,15 +1176,26 @@ function nearDoor() {
   if (state.area === 'barn') {
     return L.inReach(Math.hypot(player.x - barnInterior.door.x, player.z - barnInterior.door.z), 2.2) ? 'exit' : null;
   }
+  for (const g of gates) {
+    if (Math.hypot(player.x - g.x, player.z - g.z) < 3.2) return { type: 'gate', gate: g };
+  }
   if (L.inReach(Math.hypot(player.x - HOUSE_DOOR.x, player.z - HOUSE_DOOR.z), 3)) return 'house';
   if (L.inReach(Math.hypot(player.x - BARN_DOOR.x, player.z - BARN_DOOR.z), 3)) return 'barn';
   return null;
 }
+function toggleGate(g) {
+  g.open = !g.open;
+  g.target = g.open ? g.openAngle : g.closedAngle;
+  g.box.disabled = g.open;
+  tone(g.open ? 500 : 350, g.open ? 800 : 200, 0.15, 'triangle', 0.1);
+  toast(g.open ? '⛓️ Zauntor aufgemacht!' : '🔒 Zauntor zugemacht!');
+}
 function tryDoor() {
   if (!state.running) return;
   ensureAudio();
-  if (player.riding) { toast('Steig erst ab (🏇), dann kannst du reingehen.'); return; }
   const d = nearDoor();
+  if (d && d.type === 'gate') { toggleGate(d.gate); return; }
+  if (player.riding) { toast('Steig erst ab (🏇), dann kannst du reingehen.'); return; }
   if (!d) {
     toast(state.area === 'outside'
       ? 'Hier ist keine Tür – geh zum Bauernhaus oder zur Scheune.'
@@ -1380,6 +1402,9 @@ function update(dt, time) {
     p.sprite.position.y += p.vy * dt;
     p.sprite.material.opacity = Math.max(0, p.life / (p.maxLife || 1.4));
     if (p.life <= 0) { scene.remove(p.sprite); particles.splice(i, 1); }
+  }
+  for (const g of gates) {
+    g.group.rotation.y += (g.target - g.group.rotation.y) * Math.min(1, 6 * dt);
   }
   for (const c of clouds) {
     c.position.x += dt * 0.6;
