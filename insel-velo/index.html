@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🏝️ Insel-Velo-Abenteuer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  body { font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI", sans-serif; background: #8ed8e8; }
+  #game { display: block; width: 100%; height: 100%; }
+  .hidden { display: none !important; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between;
+         align-items: flex-start; gap: 10px; padding: 10px 14px; pointer-events: none; }
+  .hud-box { background: rgba(255,255,255,0.93); color: #31445c; border-radius: 16px; padding: 8px 14px;
+             box-shadow: 0 3px 10px rgba(0,0,0,0.2); font-size: 16px; font-weight: bold; line-height: 1.55; }
+  #hud-right { display: flex; gap: 8px; pointer-events: auto; }
+  .icon-btn { width: 46px; height: 46px; border: none; border-radius: 50%; background: rgba(255,255,255,0.94);
+              box-shadow: 0 3px 8px rgba(0,0,0,0.2); font-size: 22px; cursor: pointer; }
+  .icon-btn:active { transform: scale(0.9); }
+  #location { position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 92vw;
+              padding: 8px 20px; border-radius: 18px; background: rgba(255,255,255,0.94); color: #b03a2e;
+              box-shadow: 0 3px 8px rgba(0,0,0,0.18); font-size: 20px; font-weight: bold; text-align: center; pointer-events: none; }
+  #objective { position: fixed; top: 137px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 92vw;
+               padding: 7px 16px; border-radius: 14px; background: rgba(49,68,92,0.88); color: white;
+               font-size: 15px; font-weight: bold; text-align: center; pointer-events: none; }
+  #hint { position: fixed; bottom: 178px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 90vw;
+          padding: 7px 15px; border-radius: 12px; background: rgba(255,233,168,0.95); color: #6b4d20;
+          font-size: 15px; font-weight: bold; text-align: center; pointer-events: none; }
+  #toast { position: fixed; bottom: 230px; left: 50%; transform: translateX(-50%); z-index: 8; display: none;
+           max-width: 90vw; padding: 11px 22px; border-radius: 15px; background: rgba(49,68,92,0.95);
+           color: white; font-size: 19px; font-weight: bold; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+  #controls { position: fixed; inset: auto 0 0; z-index: 6; height: 170px; pointer-events: none; }
+  .pad { position: absolute; bottom: 20px; display: flex; gap: 12px; pointer-events: auto; }
+  .pad.left { left: 20px; }
+  .pad.right { right: 20px; }
+  .cbtn { width: 74px; height: 74px; border: none; border-radius: 50%; background: rgba(255,255,255,0.92);
+          color: #31445c; box-shadow: 0 4px 10px rgba(0,0,0,0.25); font-size: 32px; cursor: pointer; touch-action: none; }
+  .cbtn:active, .cbtn.pressed { transform: scale(0.9); background: #ffe9a8; }
+  #boatBtn { position: absolute; right: 26px; bottom: 108px; width: 70px; height: 70px; background: #5dade2; color: white; }
+  #jumpBtn { position: absolute; right: 112px; bottom: 108px; width: 70px; height: 70px; background: #52be80; color: white; }
+  #resetBtn { position: absolute; left: 26px; bottom: 108px; width: 58px; height: 58px; font-size: 26px; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+             padding: 22px; background: linear-gradient(180deg, #e8f8ff 0%, #b9e4ea 60%, #ffe8b5 100%); }
+  .panel { width: min(680px, 96vw); max-height: 94vh; overflow: auto; padding: 26px 30px; border-radius: 28px;
+           background: rgba(255,255,255,0.94); box-shadow: 0 12px 35px rgba(49,68,92,0.25); text-align: center; }
+  .panel h1 { color: #b03a2e; font-size: clamp(30px, 7vw, 52px); margin-bottom: 12px; }
+  .panel h2 { color: #31445c; font-size: 28px; margin-bottom: 14px; }
+  .panel p { color: #31445c; font-size: clamp(15px, 3.2vw, 19px); line-height: 1.5; margin: 9px 0; }
+  .big-btn { margin-top: 18px; padding: 15px 34px; border: none; border-radius: 50px; background: #e74c3c;
+             color: white; box-shadow: 0 6px 0 #b03a2e, 0 9px 16px rgba(0,0,0,0.2); font: inherit;
+             font-size: clamp(21px, 4.5vw, 29px); font-weight: bold; cursor: pointer; }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b03a2e; }
+  .big-btn:disabled { background: #95a5a6; box-shadow: 0 6px 0 #7f8c8d; cursor: wait; }
+  .secondary { background: #5dade2; box-shadow: 0 5px 0 #3d7ea6; font-size: 19px; padding: 11px 24px; }
+  #islandMenu { background: rgba(49,68,92,0.58); }
+  #islandButtons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .island-choice { min-height: 128px; padding: 13px 8px; border: 3px solid #f4d03f; border-radius: 18px;
+                   background: #fff8dc; color: #31445c; font: inherit; font-size: 17px; font-weight: bold; cursor: pointer; }
+  .island-choice span { display: block; font-size: 42px; margin-bottom: 7px; }
+  .island-choice:disabled { opacity: 0.48; cursor: default; border-color: #b5b5b5; }
+  .island-choice.current { background: #d5f5e3; }
+  #menuClose { margin-top: 16px; }
+  @media (max-width: 600px) {
+    .hud-box { font-size: 13px; padding: 7px 10px; }
+    #location { top: 82px; font-size: 17px; }
+    #objective { top: 124px; font-size: 13px; }
+    #hint { bottom: 166px; font-size: 13px; }
+    #toast { bottom: 218px; font-size: 16px; }
+    .cbtn { width: 64px; height: 64px; }
+    #boatBtn, #jumpBtn { width: 62px; height: 62px; }
+    #jumpBtn { right: 102px; }
+    #islandButtons { grid-template-columns: 1fr; }
+    .island-choice { min-height: 74px; }
+    .island-choice span { display: inline; font-size: 28px; margin-right: 8px; }
+    .panel { padding: 20px 17px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="hud-box">⭐ <span id="score">0</span> &nbsp; 🏆 <span id="highscore">0</span><br>
+    🔁 Runden: <span id="laps">0</span> &nbsp; 🏝️ Inseln: <span id="visited">1/3</span><br>
+    🚲 <span id="speed">0</span> km/h &nbsp; 🐚 <span id="shells">0</span></div>
+  <div id="hud-right"><button class="icon-btn" id="muteBtn" title="Ton an/aus">🔊</button></div>
+</div>
+<div id="location">🏝️ Pump-Track-Insel</div>
+<div id="objective">Fahre den Pump Track und weiche den Töpfen aus!</div>
+<div id="hint">WASD / Pfeiltasten · Leertaste = Sprung · E = Boot</div>
+<div id="toast"></div>
+<div id="controls">
+  <div class="pad left"><button class="cbtn" data-k="left">◀</button><button class="cbtn" data-k="right">▶</button></div>
+  <div class="pad right"><button class="cbtn" data-k="down">▼</button><button class="cbtn" data-k="up">▲</button></div>
+  <button class="cbtn" id="resetBtn" title="Zurück zum Dock">↺</button>
+  <button class="cbtn" id="jumpBtn" title="Springen">🦘</button>
+  <button class="cbtn" id="boatBtn" title="Boot und Inseln">🚤</button>
+</div>
+<div class="overlay" id="startOverlay">
+  <div class="panel">
+    <h1>🏝️ Insel-Velo-Abenteuer</h1>
+    <p>Du fährst mit deinem <b>Velo</b> durch eine große 3D-Inselwelt – <b>ganz ohne Bauernhof</b>!</p>
+    <p>🍲 Auf der <b>Pump-Track-Insel</b> wartet eine Welle-Strecke mit bunten <b>Töpfen</b> als Hindernissen.<br>
+       ⛰️ Auf der <b>Berg-Insel</b> fährst du über einen geschwungenen Weg bis zur Gipfel-Fahne.<br>
+       🌴 Auf der <b>Palmen-Insel</b> kannst du Muscheln am Strand sammeln.</p>
+    <p>🚤 Fahre zum <b>Dock</b> und drücke <b>E</b> oder die Boot-Taste. Wähle eine Insel – das Boot fährt dich sichtbar hinüber!</p>
+    <p><b>◀ ▶</b> lenken · <b>▲</b> pedalieren · <b>▼</b> bremsen<br>
+       <b>Leertaste</b> = springen · <b>E</b> = Boot · <b>R</b> = zurück zum Dock<br>
+       Bergauf wirst du langsamer, bergab rollst du schneller. Töpfe sind nur lustige Hindernisse – du wirst nicht verletzt.</p>
+    <p id="loading">🌐 Die 3D-Engine wird geladen (Internet nötig) …</p>
+    <button class="big-btn" id="startBtn" disabled>Los radeln! 🚲</button>
+  </div>
+</div>
+<div class="overlay hidden" id="islandMenu">
+  <div class="panel">
+    <h2>🚤 Wohin soll das Boot fahren?</h2>
+    <p>Wähle dein nächstes Insel-Abenteuer.</p>
+    <div id="islandButtons"></div>
+    <button class="big-btn secondary" id="menuClose">Zurück zum Velo</button>
+  </div>
+</div>
+<script>
+'use strict';
+window.IslandLogic = (function () {
+  const ISLANDS = [
+    { id: 'pump', name: 'Pump-Track-Insel', short: 'Pumpi', icon: '🍲', kind: 'pump', center: { x: -180, z: 0 }, radius: 75 },
+    { id: 'mountain', name: 'Berg-Insel', short: 'Berg', icon: '⛰️', kind: 'mountain', center: { x: 180, z: -60 }, radius: 85 },
+    { id: 'palm', name: 'Palmen-Insel', short: 'Palmen', icon: '🌴', kind: 'palm', center: { x: 0, z: 220 }, radius: 70 },
+  ];
+  const TRACK = { cx: 0, cz: 0, rx: 30, rz: 20, width: 5.6, samples: 128 };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smoothstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function getIsland(island) {
+    if (typeof island === 'number') return ISLANDS[island];
+    if (typeof island === 'string') return ISLANDS.find(i => i.id === island);
+    return island;
+  }
+  function trackPoint(t) {
+    const u = ((t % 1) + 1) % 1;
+    const a = u * Math.PI * 2;
+    const tx = -TRACK.rx * Math.sin(a), tz = TRACK.rz * Math.cos(a);
+    const len = Math.hypot(tx, tz) || 1;
+    return { x: TRACK.cx + TRACK.rx * Math.cos(a), z: TRACK.cz + TRACK.rz * Math.sin(a),
+             tx: tx / len, tz: tz / len, nx: tz / len, nz: -tx / len, t: u };
+  }
+  const TRACK_SAMPLES = Array.from({ length: TRACK.samples }, (_, i) => trackPoint(i / TRACK.samples));
+  function nearestTrack(x, z) {
+    let best = { index: 0, distance: Infinity, t: 0 };
+    for (let i = 0; i < TRACK_SAMPLES.length; i++) {
+      const p = TRACK_SAMPLES[i];
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < best.distance) best = { index: i, distance: d, t: p.t };
+    }
+    return best;
+  }
+  function trackWave(t) {
+    return 0.18 + 0.92 * (0.5 + 0.5 * Math.sin(t * Math.PI * 12));
+  }
+  function baseHeight(island, x, z) {
+    const d = Math.hypot(x, z);
+    if (d > island.radius) return 0.25 - (d - island.radius) * 0.45;
+    return 0.25 + 1.05 * smoothstep(0, 14, island.radius - d);
+  }
+  function heightAt(islandOrId, x, z) {
+    const island = getIsland(islandOrId);
+    const d = Math.hypot(x, z);
+    const inland = smoothstep(0, 18, island.radius - d);
+    let h = baseHeight(island, x, z);
+    if (island.kind === 'mountain') {
+      const m1 = 20 * Math.exp(-((x - 5) * (x - 5) / 900 + (z + 5) * (z + 5) / 800));
+      const m2 = 10 * Math.exp(-((x + 28) * (x + 28) / 500 + (z - 18) * (z - 18) / 600));
+      h += inland * (m1 + m2 + 0.7 * Math.sin(x * 0.11) * Math.cos(z * 0.09));
+    } else if (island.kind === 'palm') {
+      h += inland * (0.45 * Math.sin(x * 0.09) * Math.cos(z * 0.08) + 0.25 * Math.sin((x + z) * 0.12));
+    } else if (island.kind === 'pump') {
+      h += inland * 0.18 * Math.sin(x * 0.08) * Math.cos(z * 0.07);
+      const near = nearestTrack(x, z);
+      const edge = TRACK.width / 2;
+      const fall = near.distance <= edge ? 1 : clamp(1 - (near.distance - edge) / (TRACK.width * 0.8), 0, 1);
+      h += trackWave(near.t) * fall;
+    }
+    return h;
+  }
+  function dockFor(islandOrId) {
+    const island = getIsland(islandOrId);
+    return {
+      dock: { x: island.center.x, z: island.center.z + island.radius - 8 },
+      spawn: { x: island.center.x, z: island.center.z + island.radius - 16, heading: Math.PI },
+      boat: { x: island.center.x + 5, z: island.center.z + island.radius + 5 },
+      localDock: { x: 0, z: island.radius - 8 },
+      localSpawn: { x: 0, z: island.radius - 16 },
+    };
+  }
+  function travelRoute(from, to) {
+    const a = dockFor(from).boat, b = dockFor(to).boat;
+    if (getIsland(from).id === 'palm' || getIsland(to).id === 'palm') {
+      return [a, { x: 0, z: 400 }, b];
+    }
+    return [a, b];
+  }
+  function routeLength(route) {
+    let length = 0;
+    for (let i = 0; i < route.length - 1; i++) {
+      length += Math.hypot(route[i + 1].x - route[i].x, route[i + 1].z - route[i].z);
+    }
+    return length;
+  }
+  function routePoint(route, t) {
+    const first = route[0], last = route[route.length - 1];
+    if (t <= 0) {
+      const next = route[1];
+      return { x: first.x, z: first.z, heading: Math.atan2(next.x - first.x, next.z - first.z) };
+    }
+    if (t >= 1) {
+      const previous = route[route.length - 2];
+      return { x: last.x, z: last.z, heading: Math.atan2(last.x - previous.x, last.z - previous.z) };
+    }
+    const total = routeLength(route);
+    let distance = clamp(t, 0, 1) * total;
+    for (let i = 0; i < route.length - 1; i++) {
+      const a = route[i], b = route[i + 1];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const length = Math.hypot(dx, dz) || 1;
+      if (distance <= length || i === route.length - 2) {
+        const k = clamp(distance / length, 0, 1);
+        return { x: a.x + dx * k, z: a.z + dz * k, heading: Math.atan2(dx, dz) };
+      }
+      distance -= length;
+    }
+    return { x: last.x, z: last.z, heading: 0 };
+  }
+  function travelDuration(from, to) {
+    return clamp(routeLength(travelRoute(from, to)) / 70, 2.8, 8);
+  }
+  function slopeMultiplier(h0, h1, distance) {
+    return clamp(1 - (h1 - h0) / Math.max(0.001, distance) * 1.4, 0.45, 1.35);
+  }
+  function stepJump(y, vy, dt) {
+    if (y <= 0 && vy <= 0) return { y: 0, vy: 0, landed: true };
+    const ny = y + vy * dt;
+    const nv = vy - 18 * dt;
+    if (ny <= 0 && nv <= 0) return { y: 0, vy: 0, landed: true };
+    return { y: ny, vy: nv, landed: false };
+  }
+  function trackStep(progress, last, index) {
+    const n = TRACK.samples;
+    if (last === null || last === undefined) return { progress: 0, last: index, lap: false };
+    let delta = index - last;
+    if (delta > n / 2) delta -= n;
+    if (delta < -n / 2) delta += n;
+    if (Math.abs(delta) > 8) return { progress: 0, last: index, lap: false };
+    let p = Math.max(0, progress + delta);
+    let lap = false;
+    if (p >= n) { p -= n; lap = true; }
+    return { progress: p, last: index, lap };
+  }
+  function resolveCircle(x, z, radius, obstacles) {
+    let hit = false;
+    for (const o of obstacles) {
+      let dx = x - o.x, dz = z - o.z;
+      let d = Math.hypot(dx, dz);
+      const min = radius + o.r;
+      if (d < min) {
+        if (d < 0.001) { dx = 1; dz = 0; d = 1; }
+        x = o.x + dx / d * min;
+        z = o.z + dz / d * min;
+        hit = true;
+      }
+    }
+    return { x, z, hit };
+  }
+  return { ISLANDS, TRACK, clamp, smoothstep, getIsland, trackPoint, nearestTrack, trackWave,
+           heightAt, baseHeight, dockFor, travelRoute, routeLength, routePoint, travelDuration,
+           slopeMultiplier, stepJump, trackStep, resolveCircle };
+})();
+</script>
+<script type="module">
+const loadingEl = document.getElementById('loading');
+const startBtn = document.getElementById('startBtn');
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (err) {
+  loadingEl.textContent = '⚠️ Die 3D-Engine konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden.';
+  throw err;
+}
+const L = window.IslandLogic;
+loadingEl.textContent = '✅ Bereit! Drei Inseln warten auf dich.';
+startBtn.disabled = false;
+const $ = id => document.getElementById(id);
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8ed8e8);
+scene.fog = new THREE.Fog(0x8ed8e8, 260, 780);
+const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+const hemi = new THREE.HemisphereLight(0xffffff, 0x5c8b64, 1.15);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d0, 2.1);
+sun.position.set(70, 120, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -85; sun.shadow.camera.right = 85;
+sun.shadow.camera.top = 85; sun.shadow.camera.bottom = -85;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 320;
+sun.shadow.bias = -0.00035;
+scene.add(sun);
+scene.add(sun.target);
+const matCache = {};
+function mat(color, rough = 0.8, metal = 0) {
+  const key = color + '_' + rough + '_' + metal;
+  if (!matCache[key]) matCache[key] = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  return matCache[key];
+}
+function box(w, h, d, material, x, y, z, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m);
+  return m;
+}
+function cylinder(rt, rb, h, segments, material, x, y, z, parent) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segments), material);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m);
+  return m;
+}
+function tubeBetween(a, b, radius, material, parent) {
+  const av = new THREE.Vector3(a[0], a[1], a[2]);
+  const bv = new THREE.Vector3(b[0], b[1], b[2]);
+  const dir = bv.clone().sub(av);
+  const len = dir.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 8), material);
+  m.position.copy(av).add(bv).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  m.castShadow = true;
+  (parent || scene).add(m);
+  return m;
+}
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+const random = rng(740363);
+function waterTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, '#3ba7c9'); grad.addColorStop(0.5, '#55c4d8'); grad.addColorStop(1, '#258eb8');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 3;
+  for (let i = 0; i < 18; i++) {
+    const y = i * 15 + random() * 8;
+    g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= 256; x += 16) g.lineTo(x, y + Math.sin(x * 0.09 + i) * 4);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(55, 55);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const waterTex = waterTexture();
+const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400),
+  new THREE.MeshStandardMaterial({ map: waterTex, color: 0x8be2ee, roughness: 0.28, metalness: 0.12, transparent: true, opacity: 0.96 }));
+water.rotation.x = -Math.PI / 2;
+water.position.y = -0.04;
+water.receiveShadow = true;
+scene.add(water);
+function cloudTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.shadowColor = 'rgba(255,255,255,0.8)'; g.shadowBlur = 16;
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  [[65,78,45,23], [112,56,54,30], [166,72,58,26], [207,83,32,17]].forEach(([x,y,rx,ry]) => {
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+  });
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+const cloudTex = cloudTexture();
+const clouds = [];
+for (let i = 0; i < 14; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.72, depthWrite: false }));
+  s.scale.set(32 + random() * 28, 14 + random() * 10, 1);
+  s.position.set((random() - 0.5) * 780, 65 + random() * 45, (random() - 0.5) * 700);
+  scene.add(s); clouds.push(s);
+}
+function labelSprite(text, subtitle, color = '#b03a2e') {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.92)';
+  g.fillRect(8, 8, 496, 144);
+  g.strokeStyle = color; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 46px sans-serif'; g.fillText(text, 256, subtitle ? 62 : 80);
+  if (subtitle) { g.font = 'bold 25px sans-serif'; g.fillStyle = '#31445c'; g.fillText(subtitle, 256, 112); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  s.scale.set(12, 3.75, 1);
+  return s;
+}
+const state = {
+  running: false, score: 0, highscore: 0, current: 0, visited: { 0: true }, laps: 0,
+  shells: 0, summit: false, menuOpen: false, travel: null, potHits: 0,
+  jumpY: 0, jumpVy: 0, time: 0, toastTimer: 0, waterTimer: 0, pumping: false,
+};
+try { state.highscore = Number(localStorage.getItem('insel-velo-highscore')) || 0; } catch (e) {}
+const player = { x: 0, z: 0, heading: Math.PI, speed: 0, slope: 1, lean: 0,
+                 onTrack: false, trackProgress: 0, trackLast: null, offTrack: 0 };
+const input = { up: false, down: false, left: false, right: false };
+const islands = L.ISLANDS.map((def, index) => ({ ...def, index, group: new THREE.Group(), obstacles: [], shells: [] }));
+const pots = [];
+const particles = [];
+const birds = [];
+const foamRings = [];
+function terrainColor(island, x, z, h) {
+  const d = Math.hypot(x, z);
+  const n = 0.94 + 0.06 * Math.sin(x * 1.7 + z * 0.8);
+  if (h < 0.15) return [0.55 * n, 0.65 * n, 0.48 * n];
+  if (d > island.radius - 10 || h < 0.85) return [0.86 * n, 0.76 * n, 0.48 * n];
+  if (island.kind === 'mountain' && h > 18.5) return [0.92 * n, 0.94 * n, 0.92 * n];
+  if (island.kind === 'mountain' && h > 10) return [0.48 * n, 0.5 * n, 0.48 * n];
+  if (island.kind === 'mountain' && h > 6) return [0.39 * n, 0.55 * n, 0.32 * n];
+  return [0.35 * n, 0.65 * n, 0.31 * n];
+}
+function makeTerrain(island) {
+  const size = island.radius * 2 + 24;
+  const geo = new THREE.PlaneGeometry(size, size, 64, 64);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const h = L.heightAt(island, x, z);
+    pos.setY(i, h);
+    const c = terrainColor(island, x, z, h);
+    colors.push(c[0], c[1], c[2]);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  mesh.receiveShadow = true;
+  island.group.add(mesh);
+  const foam = new THREE.Mesh(new THREE.RingGeometry(island.radius - 0.7, island.radius + 2.1, 64),
+    new THREE.MeshBasicMaterial({ color: 0xe8ffff, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false }));
+  foam.rotation.x = -Math.PI / 2; foam.position.y = 0.08;
+  island.group.add(foam); foamRings.push(foam);
+}
+function samplePath(points, steps = 10) {
+  const out = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps;
+      out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+    }
+  }
+  out.push(points[points.length - 1]);
+  return out;
+}
+function ribbon(island, points, width, material, offset = 0.09, closed = false) {
+  const pts = closed ? points.concat([points[0]]) : points;
+  const positions = [], indices = [];
+  for (let i = 0; i < pts.length; i++) {
+    const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = next.x - prev.x, dz = next.z - prev.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = dz / len, nz = -dx / len;
+    for (const side of [-1, 1]) {
+      const x = pts[i].x + nx * width / 2 * side;
+      const z = pts[i].z + nz * width / 2 * side;
+      positions.push(x, L.heightAt(island, x, z) + offset, z);
+    }
+    if (i < pts.length - 1) {
+      const a = i * 2;
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.receiveShadow = true;
+  island.group.add(mesh);
+  return mesh;
+}
+function addPath(island, points, width = 4, color = 0xc49a67) {
+  return ribbon(island, samplePath(points), width, mat(color, 1), 0.1);
+}
+function addPalm(island, x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunkMat = mat(0x9a6a3d, 1);
+  for (let i = 0; i < 6; i++) {
+    const trunk = cylinder(0.2 * s, 0.28 * s, 0.82 * s, 8, trunkMat,
+      Math.sin(i * 0.55) * 0.16 * s, (0.4 + i * 0.72) * s, 0, g);
+    trunk.rotation.z = Math.sin(i * 0.55) * 0.08;
+  }
+  const leafMat = mat(0x2e9b57, 0.9);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), leafMat);
+    leaf.scale.set(2.5 * s, 0.18 * s, 0.62 * s);
+    leaf.position.set(Math.cos(a) * 1.55 * s + 0.35 * s, 4.55 * s, Math.sin(a) * 1.55 * s);
+    leaf.rotation.y = -a; leaf.rotation.z = 0.12;
+    leaf.castShadow = true; g.add(leaf);
+  }
+  for (let i = 0; i < 3; i++) {
+    const coconut = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 8, 6), mat(0x6b3e26, 1));
+    coconut.position.set((i - 1) * 0.32 * s + 0.35 * s, 4.25 * s, (i % 2) * 0.25 * s);
+    g.add(coconut);
+  }
+  const h = L.heightAt(island, x, z);
+  g.position.set(x, h, z); island.group.add(g);
+  island.obstacles.push({ x: island.center.x + x, z: island.center.z + z, r: 0.48 * s });
+  return g;
+}
+function addPine(island, x, z, s = 1) {
+  const g = new THREE.Group();
+  cylinder(0.22 * s, 0.32 * s, 2.2 * s, 8, mat(0x76503a, 1), 0, 1.1 * s, 0, g);
+  for (let i = 0; i < 3; i++) {
+    const crown = new THREE.Mesh(new THREE.ConeGeometry((1.8 - i * 0.35) * s, 2.5 * s, 9), mat(i === 2 ? 0x3d8b5c : 0x2f7750, 1));
+    crown.position.y = (2.1 + i * 1.05) * s; crown.castShadow = true; g.add(crown);
+  }
+  const h = L.heightAt(island, x, z);
+  g.position.set(x, h, z); island.group.add(g);
+  island.obstacles.push({ x: island.center.x + x, z: island.center.z + z, r: 0.55 * s });
+  return g;
+}
+function addRock(island, x, z, s = 1) {
+  const h = L.heightAt(island, x, z);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat(0x7f8982, 1));
+  rock.position.set(x, h + s * 0.45, z); rock.scale.y = 0.72;
+  rock.rotation.set(random(), random(), random()); rock.castShadow = true; rock.receiveShadow = true;
+  island.group.add(rock);
+  if (s > 0.65) island.obstacles.push({ x: island.center.x + x, z: island.center.z + z, r: s * 0.72 });
+  return rock;
+}
+function addFlower(island, x, z, color) {
+  const h = L.heightAt(island, x, z);
+  cylinder(0.035, 0.045, 0.45, 5, mat(0x3d8b45, 1), x, h + 0.22, z, island.group);
+  const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 5), mat(color, 0.7));
+  bloom.position.set(x, h + 0.5, z); island.group.add(bloom);
+}
+function addHut(island, x, z, name) {
+  const h = L.heightAt(island, x, z);
+  const g = new THREE.Group(); g.position.set(x, h, z); island.group.add(g);
+  box(7, 3.5, 5, mat(0xf2d19b, 0.95), 0, 1.75, 0, g);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(5.4, 2.5, 4), mat(0xb03a2e, 0.9));
+  roof.position.y = 4.65; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+  box(1.4, 2.4, 0.16, mat(0x6b3e26, 1), 0, 1.2, 2.55, g);
+  box(1.5, 1.25, 0.14, mat(0x8ed8e8, 0.25, 0.2), -2.1, 2, 2.56, g);
+  box(1.5, 1.25, 0.14, mat(0x8ed8e8, 0.25, 0.2), 2.1, 2, 2.56, g);
+  const sign = labelSprite(name, 'Pause & Staunen', '#b03a2e');
+  sign.position.set(0, 5.8, 0); g.add(sign);
+  island.obstacles.push({ x: island.center.x + x, z: island.center.z + z, r: 4.3 });
+  return g;
+}
+function addUmbrella(island, x, z, color) {
+  const h = L.heightAt(island, x, z);
+  cylinder(0.07, 0.09, 3.2, 8, mat(0xf4f4f4, 0.7), x, h + 1.6, z, island.group);
+  const top = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.1, 12), mat(color, 0.75));
+  top.position.set(x, h + 3.25, z); top.castShadow = true; island.group.add(top);
+}
+function addPot(island, x, z, color, onTrack = false) {
+  const h = L.heightAt(island, x, z);
+  const g = new THREE.Group(); g.position.set(x, h, z); island.group.add(g);
+  const metal = new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.55, side: THREE.DoubleSide });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.43, 0.78, 16, 1, true), metal);
+  body.position.y = 0.43; body.castShadow = true; g.add(body);
+  cylinder(0.43, 0.43, 0.08, 16, metal, 0, 0.08, 0, g);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.07, 8, 18), metal);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.84; g.add(rim);
+  for (const side of [-1, 1]) {
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.055, 7, 14, Math.PI * 1.55), metal);
+    handle.position.set(side * 0.62, 0.52, 0); handle.rotation.y = Math.PI / 2; handle.rotation.z = side * 0.35; g.add(handle);
+  }
+  const soup = new THREE.Mesh(new THREE.CircleGeometry(0.46, 16), mat(0xf4b942, 0.5));
+  soup.rotation.x = -Math.PI / 2; soup.position.y = 0.79; g.add(soup);
+  const pot = { group: g, island: island.index, x: island.center.x + x, z: island.center.z + z,
+                baseY: h, radius: 0.72, cooldown: 0, wobble: 0, onTrack };
+  g.userData.isPot = true; g.userData.pot = pot;
+  pots.push(pot);
+  return pot;
+}
+function addShell(island, x, z, color) {
+  const h = L.heightAt(island, x, z);
+  const g = new THREE.Group(); g.position.set(x, h + 0.28, z); island.group.add(g);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 7), mat(color, 0.45, 0.15));
+  shell.scale.set(1.25, 0.38, 1); shell.castShadow = true; g.add(shell);
+  for (let i = -2; i <= 2; i++) {
+    const ridge = box(0.035, 0.05, 0.62, mat(0xfff4e0, 0.6), i * 0.12, 0.13, 0, g);
+    ridge.rotation.y = i * 0.12;
+  }
+  const data = { group: g, island: island.index, x: island.center.x + x, z: island.center.z + z,
+                 baseY: h + 0.28, collected: false };
+  island.shells.push(data);
+  return data;
+}
+function makeDock(island) {
+  const d = L.dockFor(island);
+  const z = d.localDock.z;
+  const h = L.heightAt(island, 0, z);
+  const wood = mat(0xa87443, 0.95);
+  for (let i = 0; i < 9; i++) box(4.6, 0.22, 1.65, wood, 0, h + 0.08, z - 6.5 + i * 1.7, island.group);
+  for (const x of [-2.1, 2.1]) for (const zz of [z - 6, z, z + 6]) {
+    cylinder(0.16, 0.2, 3.4, 8, mat(0x76503a, 1), x, h - 1.35, zz, island.group);
+  }
+  const sign = labelSprite(island.icon + ' ' + island.short, 'Boot-Dock', '#217a9b');
+  sign.position.set(0, h + 3.6, z - 5.5); island.group.add(sign);
+  cylinder(0.09, 0.11, 3.1, 7, mat(0x76503a, 1), 0, h + 1.5, z - 5.5, island.group);
+  island.dockY = h;
+}
+function makePumpTrack(island) {
+  const points = Array.from({ length: L.TRACK.samples }, (_, i) => L.trackPoint(i / L.TRACK.samples));
+  ribbon(island, points, L.TRACK.width, mat(0x555b66, 0.95), 0.12, true);
+  for (let i = 0; i < L.TRACK.samples; i += 4) {
+    const p = L.trackPoint(i / L.TRACK.samples);
+    const angle = Math.atan2(p.tx, p.tz);
+    for (const side of [-1, 1]) {
+      const x = p.x + p.nx * side * (L.TRACK.width / 2 + 0.18);
+      const z = p.z + p.nz * side * (L.TRACK.width / 2 + 0.18);
+      const curb = box(0.38, 0.2, 2.1, mat((i / 4) % 2 ? 0xf4f4f4 : 0xe74c3c, 0.8), x,
+        L.heightAt(island, x, z) + 0.16, z, island.group);
+      curb.rotation.y = angle;
+    }
+  }
+  const start = L.trackPoint(0);
+  const startH = L.heightAt(island, start.x, start.z);
+  const angle = Math.atan2(start.tx, start.tz);
+  for (let j = 0; j < 8; j++) {
+    const off = (j - 3.5) * L.TRACK.width / 8;
+    const line = box(L.TRACK.width / 8, 0.06, 1.25, mat(j % 2 ? 0x222222 : 0xffffff, 0.8),
+      start.x + start.nx * off, startH + 0.18, start.z + start.nz * off, island.group);
+    line.rotation.y = angle;
+  }
+  for (const side of [-1, 1]) {
+    const x = start.x + start.nx * side * (L.TRACK.width / 2 + 0.8);
+    const z = start.z + start.nz * side * (L.TRACK.width / 2 + 0.8);
+    box(0.35, 4.2, 0.35, mat(0xe74c3c, 0.7), x, L.heightAt(island, x, z) + 2.1, z, island.group);
+  }
+  const arch = box(L.TRACK.width + 2, 0.45, 0.45, mat(0xe74c3c, 0.7), start.x, startH + 4.1, start.z, island.group);
+  arch.rotation.y = angle;
+  const sign = labelSprite('PUMP TRACK', 'Wellen · Töpfe · Vollgas', '#b03a2e');
+  sign.position.set(start.x, startH + 5.4, start.z); island.group.add(sign);
+  const potTs = [0.08, 0.22, 0.37, 0.52, 0.67, 0.82];
+  const colors = [0xe74c3c, 0x3498db, 0xf1c40f, 0x9b59b6, 0x1abc9c, 0xe67e22];
+  potTs.forEach((t, i) => {
+    const p = L.trackPoint(t);
+    const off = (i % 2 ? -1 : 1) * 1.25;
+    addPot(island, p.x + p.nx * off, p.z + p.nz * off, colors[i], true);
+  });
+}
+function makeSummit(island) {
+  const x = 5, z = -5, h = L.heightAt(island, x, z);
+  cylinder(0.08, 0.1, 4.5, 8, mat(0xf4f4f4, 0.5, 0.4), x, h + 2.25, z, island.group);
+  const flag = box(2.2, 1.25, 0.08, mat(0xe74c3c, 0.7), x + 1.1, h + 3.85, z, island.group);
+  flag.rotation.y = 0.25;
+  const sign = labelSprite('GIPFEL!', 'Geschafft ⛰️', '#b03a2e');
+  sign.position.set(x, h + 5.5, z); island.group.add(sign);
+}
+function buildIsland(island) {
+  island.group.position.set(island.center.x, 0, island.center.z);
+  scene.add(island.group);
+  makeTerrain(island);
+  makeDock(island);
+  if (island.kind === 'pump') {
+    addPath(island, [{ x: 0, z: 59 }, { x: 0, z: 23 }], 5, 0xc49a67);
+    addPath(island, [{ x: 0, z: 42 }, { x: -38, z: 35 }], 3.5, 0xc49a67);
+    makePumpTrack(island);
+    addHut(island, -45, 36, 'Topf-Café');
+    [[-55, 52], [52, 45], [-56, -35], [55, -40], [18, 53], [-18, -53]].forEach(([x,z], i) => addPalm(island, x, z, 0.85 + (i % 3) * 0.12));
+    [[-39, 30], [-35, 30], [-42, 27], [8, 48]].forEach(([x,z], i) => addPot(island, x, z, [0xe74c3c,0x3498db,0xf1c40f,0x1abc9c][i]));
+    for (let i = 0; i < 34; i++) {
+      const a = random() * Math.PI * 2, r = 38 + random() * 27;
+      addFlower(island, Math.cos(a) * r, Math.sin(a) * r, [0xf4d03f,0xe74c3c,0xffffff,0x9b59b6][i % 4]);
+    }
+  } else if (island.kind === 'mountain') {
+    addPath(island, [{ x: 0, z: 69 }, { x: 18, z: 48 }, { x: -20, z: 30 }, { x: 22, z: 12 }, { x: -12, z: -2 }, { x: 5, z: -5 }], 4.2, 0xb58a5a);
+    addPath(island, [{ x: 0, z: 69 }, { x: -30, z: 52 }, { x: -48, z: 25 }], 3.2, 0xb58a5a);
+    makeSummit(island);
+    [[-55, 55], [48, 50], [-62, -25], [58, -38], [-38, -58], [38, -62], [-45, 5], [48, 20]].forEach(([x,z], i) => addPine(island, x, z, 0.8 + (i % 3) * 0.15));
+    [[-15, 40, 1.2], [28, 32, 0.9], [-30, 12, 1.4], [18, -18, 1.1], [-5, -25, 0.8], [38, -5, 1.5], [-48, -40, 1.1]].forEach(([x,z,s]) => addRock(island, x, z, s));
+    for (let i = 0; i < 18; i++) {
+      const a = random() * Math.PI * 2, r = 50 + random() * 25;
+      addFlower(island, Math.cos(a) * r, Math.sin(a) * r, [0xf4d03f,0xffffff,0xe74c3c][i % 3]);
+    }
+  } else {
+    addPath(island, [{ x: 0, z: 54 }, { x: 0, z: 20 }, { x: -18, z: -10 }, { x: 0, z: -38 }], 4.5, 0xd7b77a);
+    addPath(island, [{ x: 0, z: 20 }, { x: 35, z: 5 }, { x: 48, z: -25 }], 3.2, 0xd7b77a);
+    [[-45, 42], [38, 43], [-53, -10], [48, -28], [0, -50], [22, 12], [-22, 15], [52, 15]].forEach(([x,z], i) => addPalm(island, x, z, 0.9 + (i % 4) * 0.1));
+    addUmbrella(island, -34, 48, 0xe74c3c); addUmbrella(island, 32, 49, 0x3498db);
+    addHut(island, 0, -40, 'Muschel-Hütte');
+    [[-45, 53], [43, 53], [-56, 8], [54, 3], [-25, -48], [28, -47]].forEach(([x,z], i) => addShell(island, x, z, [0xffb6c1,0xf4d03f,0xff9f43,0xffffff,0xffb6c1,0xf4d03f][i]));
+    [[-58, 35, 0.8], [58, 35, 1], [-15, 52, 0.65]].forEach(([x,z,s]) => addRock(island, x, z, s));
+  }
+}
+islands.forEach(buildIsland);
+const playerGroup = new THREE.Group();
+scene.add(playerGroup);
+const bikeGroup = new THREE.Group(); playerGroup.add(bikeGroup);
+const bikeFrameMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c, roughness: 0.3, metalness: 0.45 });
+const tireMat = mat(0x252a30, 0.85);
+const rimMat = mat(0xd9e1e8, 0.25, 0.75);
+const wheels = [];
+function makeWheel(z) {
+  const pivot = new THREE.Group(); pivot.position.set(0, 0.5, z); bikeGroup.add(pivot);
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.075, 9, 22), tireMat);
+  tire.rotation.y = Math.PI / 2; tire.castShadow = true; pivot.add(tire);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.025, 7, 20), rimMat);
+  rim.rotation.y = Math.PI / 2; pivot.add(rim);
+  for (let i = 0; i < 6; i++) {
+    const spoke = box(0.025, 0.72, 0.025, rimMat, 0, 0, 0, pivot);
+    spoke.rotation.x = i / 6 * Math.PI;
+  }
+  const hub = cylinder(0.09, 0.09, 0.18, 10, rimMat, 0, 0, 0, pivot);
+  hub.rotation.z = Math.PI / 2;
+  wheels.push(pivot);
+  return pivot;
+}
+makeWheel(-0.92); makeWheel(0.92);
+const framePoints = { rear: [0,0.5,-0.92], front: [0,0.5,0.92], crank: [0,0.55,0], seat: [0,1.28,-0.35], handle: [0,1.38,0.67] };
+[['rear','crank'], ['crank','seat'], ['seat','rear'], ['seat','handle'], ['crank','handle'], ['handle','front']].forEach(([a,b]) =>
+  tubeBetween(framePoints[a], framePoints[b], 0.055, bikeFrameMat, bikeGroup));
+box(0.58, 0.13, 0.48, mat(0x332a28, 0.8), 0, 1.32, -0.35, bikeGroup);
+const handlebar = new THREE.Group(); handlebar.position.set(0, 1.4, 0.67); bikeGroup.add(handlebar);
+const handleTube = cylinder(0.045, 0.045, 0.85, 8, rimMat, 0, 0, 0, handlebar); handleTube.rotation.z = Math.PI / 2;
+for (const side of [-1, 1]) {
+  const grip = cylinder(0.07, 0.07, 0.22, 8, mat(0x332a28, 0.9), side * 0.38, 0, 0, handlebar);
+  grip.rotation.z = Math.PI / 2;
+}
+const crank = new THREE.Group(); crank.position.set(0, 0.55, 0); bikeGroup.add(crank);
+cylinder(0.16, 0.16, 0.08, 12, rimMat, 0, 0, 0, crank).rotation.z = Math.PI / 2;
+for (const side of [-1, 1]) {
+  const arm = box(0.06, 0.06, 0.42, rimMat, side * 0.18, 0, side * 0.18, crank);
+  arm.rotation.y = side * 0.5;
+  box(0.28, 0.07, 0.18, mat(0x332a28, 0.8), side * 0.28, 0, side * 0.36, crank);
+}
+const basket = box(0.65, 0.5, 0.55, mat(0xc49a67, 1), 0, 1.25, 0.95, bikeGroup);
+for (let i = 0; i < 4; i++) box(0.68, 0.04, 0.04, mat(0x8b5a2b, 1), 0, 1.05 + i * 0.13, 1.23, bikeGroup);
+const rider = new THREE.Group(); playerGroup.add(rider);
+const skinMat = mat(0xf1c27d, 0.8);
+const shirtMat = mat(0x3498db, 0.75);
+const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 9), shirtMat);
+body.scale.set(0.82, 1.25, 0.65); body.position.set(0, 1.65, -0.18); body.castShadow = true; rider.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 9), skinMat);
+head.position.set(0, 2.35, 0); head.castShadow = true; rider.add(head);
+const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.37, 12, 8), mat(0xf4d03f, 0.45));
+helmet.scale.y = 0.72; helmet.position.set(0, 2.52, -0.02); helmet.castShadow = true; rider.add(helmet);
+box(0.48, 0.09, 0.28, mat(0x31445c, 0.4), 0, 2.42, 0.27, rider);
+for (const side of [-1, 1]) {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), mat(0x252a30, 0.5));
+  eye.position.set(side * 0.12, 2.38, 0.29); rider.add(eye);
+  tubeBetween([side * 0.35, 1.9, -0.05], [side * 0.38, 1.43, 0.67], 0.09, skinMat, rider);
+}
+const legs = [];
+for (const side of [-1, 1]) {
+  const leg = new THREE.Group(); leg.position.set(side * 0.24, 1.35, -0.22); rider.add(leg);
+  tubeBetween([0,0,0], [0,-0.48,0.28], 0.12, mat(0x31445c, 0.85), leg);
+  tubeBetween([0,-0.48,0.28], [0,-0.78,0.48], 0.1, skinMat, leg);
+  box(0.25, 0.14, 0.42, mat(0xf4f4f4, 0.8), 0, -0.8, 0.58, leg);
+  legs.push(leg);
+}
+box(0.65, 0.75, 0.28, mat(0xf4d03f, 0.8), 0, 1.72, -0.55, rider);
+playerGroup.userData = { wheels, legs, handlebar, crank, bike: bikeGroup, rider };
+const boat = new THREE.Group(); scene.add(boat);
+const hullMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.35, metalness: 0.2 });
+box(3.1, 0.85, 6.2, hullMat, 0, 0.35, 0, boat);
+const bow = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.4, 4), hullMat);
+bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.position.set(0, 0.35, 3.65); bow.castShadow = true; boat.add(bow);
+box(3.25, 0.18, 6.3, mat(0xe74c3c, 0.45), 0, 0.82, 0, boat);
+box(2.1, 1.25, 2.1, mat(0x8ed8e8, 0.25, 0.25), 0, 1.45, -0.8, boat);
+box(2.3, 0.18, 2.3, mat(0x31445c, 0.5), 0, 2.15, -0.8, boat);
+for (const side of [-1, 1]) box(0.65, 0.55, 1.5, mat(0xf4d03f, 0.8), side * 0.85, 1.05, 1.25, boat);
+cylinder(0.06, 0.08, 2.7, 7, rimMat, 0, 2.1, -2.1, boat);
+const boatFlag = box(1.25, 0.7, 0.06, mat(0xf4d03f, 0.7), 0.62, 3.15, -2.1, boat);
+boatFlag.rotation.y = 0.2;
+const boatRider = new THREE.Group(); boat.add(boatRider);
+const boatBody = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), shirtMat);
+boatBody.scale.set(0.8, 1.2, 0.65); boatBody.position.set(0, 1.35, 0.85); boatRider.add(boatBody);
+const boatHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), skinMat);
+boatHead.position.set(0, 2.05, 0.85); boatRider.add(boatHead);
+const boatHelmet = new THREE.Mesh(new THREE.SphereGeometry(0.33, 10, 7), mat(0xf4d03f, 0.45));
+boatHelmet.scale.y = 0.7; boatHelmet.position.set(0, 2.2, 0.85); boatRider.add(boatHelmet);
+for (let i = 0; i < 5; i++) {
+  const bird = new THREE.Group();
+  const wingMat = mat(0xffffff, 0.8);
+  const left = box(1.1, 0.08, 0.25, wingMat, -0.5, 0, 0, bird); left.rotation.z = 0.25;
+  const right = box(1.1, 0.08, 0.25, wingMat, 0.5, 0, 0, bird); right.rotation.z = -0.25;
+  bird.userData = { phase: i * 1.7, left, right };
+  scene.add(bird); birds.push(bird);
+}
+function groundHeight(x, z) {
+  const island = islands[state.current];
+  return L.heightAt(island, x - island.center.x, z - island.center.z);
+}
+function distanceToDock() {
+  const d = L.dockFor(islands[state.current]).dock;
+  return Math.hypot(player.x - d.x, player.z - d.z);
+}
+function toast(text, seconds = 3) {
+  const el = $('toast'); el.textContent = text; el.style.display = 'block'; state.toastTimer = seconds;
+}
+function addScore(points) {
+  state.score += points;
+  if (state.score > state.highscore) {
+    state.highscore = state.score;
+    try { localStorage.setItem('insel-velo-highscore', String(state.highscore)); } catch (e) {}
+  }
+}
+let audioCtx = null;
+let muted = false;
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(freq, duration, type = 'sine', volume = 0.05, delay = 0) {
+  if (!audioCtx || muted) return;
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(t + duration + 0.03);
+}
+function sound(name) {
+  if (name === 'jump') { tone(280, 0.18, 'sine', 0.06); tone(520, 0.2, 'sine', 0.04, 0.08); }
+  else if (name === 'pot') { tone(170, 0.12, 'square', 0.05); tone(230, 0.18, 'triangle', 0.04, 0.05); }
+  else if (name === 'horn') { tone(220, 0.35, 'sawtooth', 0.035); tone(277, 0.35, 'sawtooth', 0.025, 0.05); }
+  else if (name === 'lap') [523,659,784,1047].forEach((f,i) => tone(f, 0.22, 'triangle', 0.05, i * 0.1));
+  else if (name === 'shell') { tone(880, 0.16, 'sine', 0.04); tone(1320, 0.25, 'sine', 0.035, 0.09); }
+  else if (name === 'summit') [392,523,659,784,1047].forEach((f,i) => tone(f, 0.3, 'triangle', 0.05, i * 0.12));
+  else tone(440, 0.08, 'sine', 0.03);
+}
+function spawnConfetti(x, y, z, count = 24) {
+  const colors = [0xe74c3c,0xf4d03f,0x3498db,0x52be80,0x9b59b6,0xffffff];
+  for (let i = 0; i < count; i++) {
+    const material = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true });
+    const m = box(0.16, 0.16, 0.16, material, x, y + 1.5, z);
+    const a = random() * Math.PI * 2, speed = 2 + random() * 4;
+    particles.push({ mesh: m, life: 1.4 + random() * 0.8, maxLife: 2.2, vx: Math.cos(a) * speed,
+                     vy: 3 + random() * 4, vz: Math.sin(a) * speed, gravity: 8, opacity: 1, wake: false });
+  }
+}
+function spawnWake(x, z) {
+  const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 18), material);
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); m.scale.set(0.5, 0.5, 0.5); scene.add(m);
+  particles.push({ mesh: m, life: 1.2, maxLife: 1.2, vx: 0, vy: 0, vz: 0, gravity: 0, opacity: 0.55, wake: true });
+}
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life -= dt;
+    if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); continue; }
+    p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+    p.vy -= p.gravity * dt;
+    p.mesh.rotation.x += dt * 4; p.mesh.rotation.z += dt * 3;
+    if (p.wake) { const s = 0.5 + (1 - p.life / p.maxLife) * 3; p.mesh.scale.set(s, s, s); }
+    p.mesh.material.opacity = Math.max(0, p.life / p.maxLife) * p.opacity;
+  }
+}
+function resetPlayer(index = state.current) {
+  state.current = index;
+  const d = L.dockFor(islands[index]);
+  player.x = d.spawn.x; player.z = d.spawn.z; player.heading = d.spawn.heading; player.speed = 0;
+  player.slope = 1; player.lean = 0; player.onTrack = false; player.trackProgress = 0; player.trackLast = null; player.offTrack = 0;
+  state.jumpY = 0; state.jumpVy = 0; state.pumping = false;
+  playerGroup.visible = true; bikeGroup.visible = true;
+  playerGroup.position.set(player.x, groundHeight(player.x, player.z), player.z);
+  playerGroup.rotation.set(0, player.heading, 0);
+  const b = d.boat; boat.position.set(b.x, 0.35, b.z); boat.rotation.y = Math.PI;
+}
+function startGame() {
+  if (state.running) return;
+  initAudio(); state.running = true;
+  $('startOverlay').classList.add('hidden');
+  resetPlayer(state.current); updateHud();
+  toast('Los geht’s! Fahre zum Pump Track oder direkt zum Boot 🚲', 4);
+}
+function tryJump() {
+  if (!state.running || state.menuOpen || state.travel || state.jumpY > 0) return false;
+  state.jumpVy = 7.4; state.jumpY = 0.001; sound('jump'); return true;
+}
+function updateIslandButtons() {
+  const container = $('islandButtons');
+  Array.from(container.children).forEach((button, i) => {
+    button.disabled = i === state.current || !!state.travel;
+    button.classList.toggle('current', i === state.current);
+  });
+}
+function openIslandMenu() {
+  if (!state.running || state.travel) return false;
+  if (distanceToDock() > 9) { toast('Fahre zuerst zum Dock – dort liegt das Boot 🚤'); return false; }
+  state.menuOpen = true; updateIslandButtons(); $('islandMenu').classList.remove('hidden'); sound('click'); return true;
+}
+function closeIslandMenu() {
+  state.menuOpen = false; $('islandMenu').classList.add('hidden');
+}
+function tryBoat() {
+  if (state.menuOpen) { closeIslandMenu(); return true; }
+  return openIslandMenu();
+}
+function startTravel(to) {
+  if (!state.running || state.travel || to === state.current || to < 0 || to >= islands.length) return false;
+  if (distanceToDock() > 9) { toast('Das Boot startet nur vom Dock aus 🚤'); return false; }
+  closeIslandMenu();
+  const route = L.travelRoute(state.current, to);
+  state.travel = { from: state.current, to, t: 0, duration: L.travelDuration(state.current, to),
+                   route, wake: 0 };
+  player.speed = 0; playerGroup.visible = false; sound('horn');
+  toast('🚤 Gute Fahrt nach ' + islands[to].name + '!', 2.5);
+  updateHud(); return true;
+}
+function completeTravel() {
+  const tr = state.travel;
+  if (!tr) return;
+  const firstVisit = !state.visited[tr.to];
+  state.travel = null; state.current = tr.to; state.visited[tr.to] = true;
+  resetPlayer(tr.to);
+  if (firstVisit) addScore(50);
+  sound('lap'); spawnConfetti(player.x, groundHeight(player.x, player.z), player.z, 18);
+  toast(islands[tr.to].icon + ' Willkommen auf der ' + islands[tr.to].name + (firstVisit ? '! +50 Punkte' : '!'), 3.5);
+  updateHud();
+}
+function updateTravel(dt, t) {
+  const tr = state.travel;
+  tr.t += dt;
+  const k = L.clamp(tr.t / tr.duration, 0, 1);
+  const e = k * k * (3 - 2 * k);
+  const arc = Math.sin(k * Math.PI);
+  const point = L.routePoint(tr.route, e);
+  const x = point.x, z = point.z;
+  boat.position.set(x, 0.38 + arc * 0.65 + Math.sin(t * 5) * 0.06, z);
+  boat.rotation.y = point.heading;
+  boat.rotation.z = Math.sin(t * 3) * 0.025;
+  tr.wake -= dt;
+  if (tr.wake <= 0) { spawnWake(x - Math.sin(boat.rotation.y) * 3, z - Math.cos(boat.rotation.y) * 3); tr.wake = 0.16; }
+  if (k >= 1) completeTravel();
+}
+function updatePlayer(dt, t) {
+  const island = islands[state.current];
+  const oldH = groundHeight(player.x, player.z);
+  const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const direction = player.speed < -0.1 ? -1 : 1;
+  const steerStrength = L.clamp(Math.abs(player.speed) / 4, 0, 1);
+  player.heading += turn * dt * 2.25 * steerStrength * direction;
+  player.lean += ((-turn * L.clamp(player.speed / 16, -1, 1) * 0.22) - player.lean) * Math.min(1, dt * 8);
+  const aheadX = player.x + Math.sin(player.heading) * 1.8;
+  const aheadZ = player.z + Math.cos(player.heading) * 1.8;
+  const aheadH = groundHeight(aheadX, aheadZ);
+  player.slope = L.slopeMultiplier(oldH, aheadH, 1.8);
+  const maxSpeed = 16 * player.slope + (player.onTrack ? 4 : 0);
+  if (input.up) player.speed += 10 * dt * player.slope;
+  else if (input.down) player.speed -= 13 * dt;
+  else player.speed *= Math.max(0, 1 - dt * 1.5);
+  player.speed += (oldH - aheadH) * 0.85 * dt;
+  player.speed = L.clamp(player.speed, -4, maxSpeed);
+  let nx = player.x + Math.sin(player.heading) * player.speed * dt;
+  let nz = player.z + Math.cos(player.heading) * player.speed * dt;
+  const nextH = groundHeight(nx, nz);
+  if (nextH < 0.12) {
+    nx = player.x; nz = player.z; player.speed *= -0.12;
+    if (state.waterTimer <= 0) { toast('Nicht ins Wasser – nimm das Boot! 🚤'); state.waterTimer = 2.5; }
+  } else {
+    const resolved = L.resolveCircle(nx, nz, 0.48, island.obstacles);
+    nx = resolved.x; nz = resolved.z;
+    if (resolved.hit) player.speed *= 0.55;
+  }
+  player.x = nx; player.z = nz;
+  const jump = L.stepJump(state.jumpY, state.jumpVy, dt);
+  state.jumpY = jump.y; state.jumpVy = jump.vy;
+  if (jump.landed && state.jumpVy === 0 && state.jumpY === 0 && t % 1 < dt) sound('click');
+  const h = groundHeight(player.x, player.z);
+  playerGroup.position.set(player.x, h + state.jumpY, player.z);
+  playerGroup.rotation.y = player.heading;
+  const frontH = groundHeight(player.x + Math.sin(player.heading) * 1.2, player.z + Math.cos(player.heading) * 1.2);
+  const backH = groundHeight(player.x - Math.sin(player.heading) * 1.2, player.z - Math.cos(player.heading) * 1.2);
+  playerGroup.rotation.x = -Math.atan2(frontH - backH, 2.4) * 0.7;
+  playerGroup.rotation.z = player.lean;
+  for (const wheel of wheels) wheel.rotation.x -= player.speed * dt / 0.46;
+  crank.rotation.x -= player.speed * dt * 1.8;
+  handlebar.rotation.y = turn * 0.32;
+  legs.forEach((leg, i) => { leg.rotation.x = Math.sin(t * 8 + i * Math.PI) * L.clamp(Math.abs(player.speed) / 12, 0, 1) * 0.45; });
+  state.pumping = false;
+  if (island.kind === 'pump') {
+    const near = L.nearestTrack(player.x - island.center.x, player.z - island.center.z);
+    player.onTrack = near.distance < L.TRACK.width * 0.62;
+    if (player.onTrack) {
+      const step = L.trackStep(player.trackProgress, player.trackLast, near.index);
+      player.trackProgress = step.progress; player.trackLast = step.last; player.offTrack = 0;
+      if (step.lap) {
+        state.laps++; addScore(100); sound('lap'); spawnConfetti(player.x, h, player.z, 30);
+        toast('🔁 Pump-Track-Runde geschafft! +100 Punkte', 3);
+      }
+      if (player.speed > 4 && state.jumpY === 0) {
+        player.speed = Math.min(20, player.speed + 2.4 * dt); state.pumping = true;
+      }
+    } else {
+      player.offTrack += dt;
+      if (player.offTrack > 1.5) { player.trackProgress = 0; player.trackLast = null; }
+    }
+    for (const pot of pots) {
+      if (pot.island !== state.current) continue;
+      pot.cooldown = Math.max(0, pot.cooldown - dt);
+      const d = Math.hypot(player.x - pot.x, player.z - pot.z);
+      if (d < 1.05 && state.jumpY < 0.72 && pot.cooldown <= 0) {
+        player.speed *= 0.45; pot.cooldown = 1; pot.wobble = 1; state.potHits++;
+        sound('pot'); toast('Klonk! Topf getroffen – weiter geht’s! 🍲', 2);
+      }
+    }
+  }
+  if (island.kind === 'mountain' && h > 18 && !state.summit) {
+    state.summit = true; addScore(150); sound('summit'); spawnConfetti(player.x, h, player.z, 40);
+    toast('⛰️ Gipfel erreicht! Du bist ein Berg-Velo-Profi! +150 Punkte', 4);
+  }
+  if (island.kind === 'palm') {
+    for (const shell of island.shells) {
+      if (shell.collected) continue;
+      if (Math.hypot(player.x - shell.x, player.z - shell.z) < 2.1) {
+        shell.collected = true; shell.group.visible = false; state.shells++; addScore(25); sound('shell');
+        spawnConfetti(shell.x, shell.baseY, shell.z, 12); toast('🐚 Wunderbare Muschel! +25 Punkte', 2);
+      }
+    }
+  }
+  state.waterTimer = Math.max(0, state.waterTimer - dt);
+}
+function updateCamera(dt) {
+  let x, y, z, heading, focusY;
+  if (state.travel) {
+    x = boat.position.x; y = boat.position.y; z = boat.position.z; heading = boat.rotation.y; focusY = y + 1.2;
+  } else {
+    x = player.x; z = player.z; y = groundHeight(x, z) + state.jumpY; heading = player.heading; focusY = y + 1.5;
+  }
+  const desiredX = x - Math.sin(heading) * 8.5;
+  const desiredZ = z - Math.cos(heading) * 8.5;
+  const desiredY = y + 5.2;
+  const k = 1 - Math.exp(-Math.max(0.001, dt) * 5);
+  camera.position.x += (desiredX - camera.position.x) * k;
+  camera.position.y += (desiredY - camera.position.y) * k;
+  camera.position.z += (desiredZ - camera.position.z) * k;
+  camera.lookAt(x, focusY, z);
+  sun.position.set(x + 70, 120, z + 45);
+  sun.target.position.set(x, 0, z);
+}
+function updateAmbient(dt, t) {
+  waterTex.offset.x = (t * 0.006) % 1; waterTex.offset.y = (t * 0.003) % 1;
+  clouds.forEach((c, i) => { c.position.x += dt * (0.45 + (i % 3) * 0.2); if (c.position.x > 430) c.position.x = -430; });
+  foamRings.forEach((r, i) => { const s = 1 + Math.sin(t * 1.5 + i) * 0.012; r.scale.set(s, s, s); });
+  birds.forEach((b, i) => {
+    const a = t * 0.18 + b.userData.phase;
+    b.position.set(Math.cos(a) * (55 + i * 8), 17 + Math.sin(t * 1.3 + i) * 3 + i * 2, 220 + Math.sin(a) * (45 + i * 5));
+    b.rotation.y = -a;
+    b.userData.left.rotation.z = 0.25 + Math.sin(t * 5 + i) * 0.25;
+    b.userData.right.rotation.z = -0.25 - Math.sin(t * 5 + i) * 0.25;
+  });
+  for (const island of islands) for (const shell of island.shells) {
+    if (shell.collected) continue;
+    shell.group.rotation.y += dt * 1.8;
+    shell.group.position.y = shell.baseY + Math.sin(t * 2.5 + shell.x) * 0.12;
+  }
+  for (const pot of pots) {
+    pot.wobble = Math.max(0, pot.wobble - dt * 2.2);
+    pot.group.rotation.z = Math.sin(t * 28) * pot.wobble * 0.28;
+    pot.group.rotation.x = Math.cos(t * 23) * pot.wobble * 0.16;
+    pot.group.position.y = pot.baseY + Math.abs(Math.sin(t * 18)) * pot.wobble * 0.16;
+  }
+  if (!state.travel && islands[state.current]) {
+    const b = L.dockFor(islands[state.current]).boat;
+    boat.position.set(b.x, 0.35 + Math.sin(t * 2) * 0.08, b.z);
+    boat.rotation.y = Math.PI; boat.rotation.z = Math.sin(t * 1.7) * 0.018;
+  }
+}
+function updateHud() {
+  $('score').textContent = state.score; $('highscore').textContent = state.highscore;
+  $('laps').textContent = state.laps; $('visited').textContent = Object.keys(state.visited).length + '/3';
+  $('shells').textContent = state.shells; $('speed').textContent = Math.round(Math.abs(player.speed) * 3.6);
+  const island = islands[state.current];
+  $('location').textContent = state.travel ? '🚤 Unterwegs nach ' + islands[state.travel.to].name : island.icon + ' ' + island.name;
+  let objective = '';
+  if (state.travel) objective = 'Das Boot fährt dich sichtbar über das Wasser …';
+  else if (island.kind === 'pump') objective = state.pumping ? '🍲 Pump! Halte die Wellen und weiche den Töpfen aus!' : 'Fahre den Pump Track und weiche den Töpfen aus!';
+  else if (island.kind === 'mountain') objective = state.summit ? '⛰️ Gipfel geschafft! Fahre noch eine Runde.' : 'Folge dem Erdweg bis zur roten Gipfel-Fahne!';
+  else objective = '🌴 Sammle die sechs leuchtenden Muscheln am Strand!';
+  $('objective').textContent = objective;
+  $('hint').textContent = state.travel ? '🚤 Bootfahrt läuft …' : distanceToDock() <= 9 ? '🚤 E / Boot-Taste: Insel auswählen' : 'WASD / Pfeiltasten · Leertaste = Sprung · R = Dock';
+}
+function update(dt, t) {
+  state.time = t;
+  updateAmbient(dt, t);
+  if (state.running && !state.menuOpen) {
+    if (state.travel) updateTravel(dt, t);
+    else updatePlayer(dt, t);
+  }
+  updateParticles(dt);
+  if (state.toastTimer > 0) {
+    state.toastTimer -= dt;
+    if (state.toastTimer <= 0) $('toast').style.display = 'none';
+  }
+  if (state.running) { updateCamera(dt); updateHud(); }
+}
+const islandButtons = $('islandButtons');
+L.ISLANDS.forEach((def, i) => {
+  const b = document.createElement('button'); b.className = 'island-choice';
+  b.innerHTML = '<span>' + def.icon + '</span>' + def.name + (i === 0 ? '<br><small>🍲 Pump Track</small>' : i === 1 ? '<br><small>⛰️ Gipfel</small>' : '<br><small>🐚 Muscheln</small>');
+  b.addEventListener('click', () => startTravel(i)); islandButtons.appendChild(b);
+});
+$('startBtn').addEventListener('click', startGame);
+$('boatBtn').addEventListener('click', tryBoat);
+$('jumpBtn').addEventListener('click', tryJump);
+$('resetBtn').addEventListener('click', () => { if (state.running && !state.travel) { closeIslandMenu(); resetPlayer(); toast('Zurück am Dock ↺', 1.5); } });
+$('menuClose').addEventListener('click', closeIslandMenu);
+$('muteBtn').addEventListener('click', () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; });
+window.addEventListener('keydown', e => {
+  const controlled = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
+  if (controlled.includes(e.code)) e.preventDefault();
+  if (!state.running && (e.code === 'Enter' || e.code === 'Space')) { startGame(); return; }
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = true;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = true;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+  if (e.repeat) return;
+  if (e.code === 'Space') tryJump();
+  if (e.code === 'KeyE') tryBoat();
+  if (e.code === 'KeyR' && state.running && !state.travel) { closeIslandMenu(); resetPlayer(); toast('Zurück am Dock ↺', 1.5); }
+  if (e.code === 'Escape' && state.menuOpen) closeIslandMenu();
+  if (e.code === 'KeyM') { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; }
+  if (state.menuOpen && ['Digit1','Digit2','Digit3'].includes(e.code)) startTravel(Number(e.code.slice(-1)) - 1);
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') input.up = false;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') input.down = false;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+});
+document.querySelectorAll('[data-k]').forEach(button => {
+  const key = button.dataset.k;
+  const on = e => { e.preventDefault(); input[key] = true; button.classList.add('pressed'); initAudio(); };
+  const off = e => { e.preventDefault(); input[key] = false; button.classList.remove('pressed'); };
+  button.addEventListener('pointerdown', on);
+  button.addEventListener('pointerup', off);
+  button.addEventListener('pointerleave', off);
+  button.addEventListener('pointercancel', off);
+});
+resetPlayer(0);
+camera.position.set(player.x, groundHeight(player.x, player.z) + 6, player.z + 9);
+camera.lookAt(player.x, 1.5, player.z);
+updateHud();
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+  update(dt, now / 1000);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
