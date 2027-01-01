@@ -22,6 +22,10 @@ CDN geladen) – oder auf GitHub Pages:
 | Reiten / Absteigen | R | 🏇 |
 | Tür: rein / raus | T | 🚪 |
 | Ein Tier rufen (Folgen an/aus/wechseln) | C | 🐾 |
+| Mais ernten | H | 🌾 |
+| Tier füttern | G | 🌽 |
+| Sitzen / Schlafen / Aufstehen | B | 💺 |
+| Springen (nur beim Reiten) | Leertaste | 🦘 |
 
 ## Spielidee
 
@@ -52,5 +56,16 @@ CDN geladen) – oder auf GitHub Pages:
 - **Beinanimation**: Pferd und Esel (und alle Vierbeiner) bewegen beim
   Reiten, Folgen und Laufen die Beine im diagonalen Gang.
 - **Weiter werfen**: Tiere fliegen jetzt etwas weiter und länger.
+- **Springen** 🦘: Beim Reiten mit Leertaste/🦘 springen – Pferd höher als
+  Esel, über niedrige Zäune hinweg, mit angezogenen Beinen in der Luft.
+- **Hellere Optik**: freundlicherer Himmel, mehr Sonnen- und Umgebungslicht,
+  helleres Gras.
+- **32 Tiere** (6 weitere: Pferd, Kuh, Ziege, Huhn, Hase, Ente).
+- **Sitzen & Schlafen** 💺: Im Bauernhaus ans Bett oder den Stuhl gehen und
+  B/💺 drücken – sitzen, im Bett liegen mit 💤 und abdunkelndem Bildschirm.
+  Aufwachen mit B/💺 oder einer Richtungstaste.
+- **Ernten & Füttern** 🌾🌽: Am Maisfeld im Norden H/🌾 drücken (+5 Punkte,
+  Mais wächst nach 25 s nach), dann mit G/🌽 ein Tier in der Nähe füttern
+  (+10 Punkte, Herzen und Freudenhüpfer). Der Mais-Vorrat steht oben im HUD.
 - Kindgerecht: kein Game Over, keine verletzten Tiere, verzeihende
   Steuerung, Highscore wird lokal gespeichert.
